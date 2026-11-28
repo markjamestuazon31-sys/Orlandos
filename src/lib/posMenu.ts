@@ -1,0 +1,239 @@
+import { MENU_ITEMS } from './menu';
+
+// What the cashier sells. Prices come from src/lib/menu.ts - edit them there.
+// `inventoryId` links a product to a row on the Inventory Sheet: every sale
+// automatically adds to that row's Sales column. Products without a link
+// (vegetables, rice, buckets, per-gram fish...) are still sold and reported,
+// they just don't touch the inventory sheet.
+
+export interface PosProduct {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  variablePrice: boolean; // cashier types the amount (e.g. fish sold per gram)
+  inventoryId?: string; // main row on the Inventory Sheet
+  deductions?: Deduction[]; // every row this product takes stock from (includes the main row)
+}
+
+export interface Deduction {
+  inventoryId: string;
+  qty: number; // how much to add to that row's Sales per 1 order
+}
+
+const INVENTORY_LINK: Record<string, string> = {
+  // Silog
+  tapsilog: 'tapsilog',
+  spamsilog: 'spamsilog',
+  longsilog: 'longsilog',
+  // Combo meals
+  'chicken-inasal-rice': 'chicken-inasal',
+  'pork-inasal-rice': 'pork-inasal',
+  'grilled-malasugi-rice': 'grilled-malasugi-w-rice',
+  'pork-sisig-rice': 'p-sisig-w-rice',
+  'spicy-fish-tinola-rice': 'fish-tinola-w-rice',
+  // Pork
+  'pork-ampalaya': 'pork-ampalaya',
+  'pork-inasal': 'pork-inasal',
+  'crispy-pata-reg': 'crispy-pata-reg',
+  'crispy-pata-large': 'crispy-pata-large',
+  'crispy-ulo-reg': 'crispy-ulo-reg',
+  'crispy-ulo-large': 'crispy-ulo-large',
+  'lechon-kawali': 'lechon-kawali',
+  'sweet-and-sour': 'pork-sweet-and-sour',
+  'sizzling-pork-sisig': 'pork-sisig',
+  'fried-ribs': 'fried-ribs',
+  'lumpia-shanghai': 'lumpia-shanghai',
+  'crispy-tungol': 'fried-tungol',
+  'pork-dinuguan': 'pork-dinuguan',
+  kuiking: 'kuiking',
+  // Beef
+  'beef-nilaga': 'beef-nilaga',
+  bulalo: 'bulalo-king',
+  'bistek-tagalog': 'beef-steak',
+  'beef-calderita': 'caldereta',
+  // Seafood
+  'kinilaw-binga': 'binga-kinilaw',
+  'garlic-shrimp': 'garlic-shrimp',
+  'sinigang-pasayan': 'sinigang-na-pasayan',
+  'grilled-squid': 'grilled-squid',
+  calamares: 'calamares',
+  'adobong-pusit': 'adobong-pusit',
+  'spicy-fish-tinola': 'spicy-fish-tinola',
+  'grilled-malasugi': 'grilled-malasugi-blue-marlin',
+  'grilled-whole-fish': 'grilled-whole-fish',
+  'pampano-reg': 'pampano',
+  'pampano-med': 'pampano',
+  'pampano-large': 'pampano',
+  'fish-kinilaw': 'fish-kinilaw',
+  // Chicken
+  'chicken-inasal': 'chicken-inasal',
+  'buttered-chicken-half': 'buttered-chicken-half',
+  'buttered-chicken-whole': 'buttered-chicken-whole',
+  'lutong-bahay-half': 'lutong-bahay',
+  'lutong-bahay-whole': 'lutong-bahay',
+  'fried-chicken-half': 'fried-chicken-half',
+  'fried-chicken-whole': 'fried-chicken-whole',
+  'chicken-adobo': 'chicken-adobo',
+  // Pancit
+  lomi: 'lomi',
+  bihon: 'bihon',
+  canton: 'canton',
+  miki: 'miki',
+  'bam-i': 'bam-i',
+  sotanghon: 'sotanghon',
+  // Snacks
+  'french-fries': 'french-fries',
+  'cheese-stick': 'cheese-stick',
+  // Drinks
+  'water-350': 'n-s-mineral-water-350ml',
+  'water-500': 'n-s-mineral-water-500ml',
+  'water-1l': 'n-s-mineral-water-1l',
+  'cucumber-juice': 'cucumber-tea-glass',
+  'iced-tea-glass': 'iced-tea-glass',
+  'iced-tea-pitcher': 'iced-tea-pitcher',
+  // Beer
+  'san-mig-light': 'san-mig-light',
+  'san-mig-apple': 'san-mig-apple',
+  'pale-pilsen': 'pale-pilsen',
+  'red-horse-stallion': 'rh-stallion',
+  'cerveza-negra': 'san-mig-negra',
+  'red-horse-1l': 'red-horse-1l',
+  'red-horse-super-1l': 'red-horse-1l-super',
+  'san-mig-light-1l': 'san-mig-light-1l',
+};
+
+// menu.ts has one combined "Coke / Royal / Sprite" item. The cashier needs to pick
+// the brand (the inventory form counts each brand separately), so split them here.
+const SPLIT_IDS = new Set(['coke-1.5', 'coke-mismo']);
+
+const SOFTDRINK_EXTRAS: PosProduct[] = [
+  { id: 'coke-1-5', name: 'Coke 1.5L', category: 'Drinks', price: 117 },
+  { id: 'royal-1-5', name: 'Royal 1.5L', category: 'Drinks', price: 117 },
+  { id: 'sprite-1-5', name: 'Sprite 1.5L', category: 'Drinks', price: 117 },
+  { id: 'coke-mismo', name: 'Coke Mismo', category: 'Drinks', price: 38 },
+  { id: 'royal-mismo', name: 'Royal Mismo', category: 'Drinks', price: 38 },
+  { id: 'sprite-mismo', name: 'Sprite Mismo', category: 'Drinks', price: 38 },
+].map((p) => ({
+  ...p,
+  variablePrice: false,
+  inventoryId: p.id,
+  deductions: [{ inventoryId: p.id, qty: 1 }],
+}));
+
+// ---------------------------------------------------------------------------
+// STOCK RULES - "when this is ordered, take stock from these rows".
+// Anything not listed here simply takes 1 from its own linked row (INVENTORY_LINK).
+// Edit the numbers here if the recipe changes.
+// ---------------------------------------------------------------------------
+const DRESSED = 'dressed-chicken';
+
+const STOCK_RULES: Record<string, Deduction[]> = {
+  // Chicken: every chicken dish (except Chicken Inasal) counts on its own row AND uses Dressed Chicken
+  // (whole = 1 dressed chicken, half = 1/2 dressed chicken)
+  'buttered-chicken-whole': [
+    { inventoryId: 'buttered-chicken-whole', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+  'buttered-chicken-half': [
+    { inventoryId: 'buttered-chicken-half', qty: 1 },
+    { inventoryId: DRESSED, qty: 0.5 },
+  ],
+  'lutong-bahay-whole': [
+    { inventoryId: 'lutong-bahay', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+  'lutong-bahay-half': [
+    { inventoryId: 'lutong-bahay', qty: 1 },
+    { inventoryId: DRESSED, qty: 0.5 },
+  ],
+  'fried-chicken-whole': [
+    { inventoryId: 'fried-chicken-whole', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+  'fried-chicken-half': [
+    { inventoryId: 'fried-chicken-half', qty: 1 },
+    { inventoryId: DRESSED, qty: 0.5 },
+  ],
+
+  'chicken-adobo': [
+    { inventoryId: 'chicken-adobo', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+
+  // Pancit
+  // 1 Sotanghon order uses 5 pcs of sotanghon stock
+  sotanghon: [{ inventoryId: 'sotanghon', qty: 5 }],
+  // 1 Bam-i order = 3 pcs Sotanghon + 1/2 pc Canton (nothing shows on the Bam-i row)
+  'bam-i': [
+    { inventoryId: 'sotanghon', qty: 3 },
+    { inventoryId: 'canton', qty: 0.5 },
+  ],
+
+  // Chicken Inasal w/ Rice = 1 pc of Chicken Inasal stock
+  'chicken-inasal-rice': [{ inventoryId: 'chicken-inasal', qty: 1 }],
+  // Pork Inasal w/ Rice = 2 pcs of Pork Inasal stock
+  'pork-inasal-rice': [{ inventoryId: 'pork-inasal', qty: 2 }],
+
+  // Buckets: 1 bucket = 6 bottles taken from the bottle's row
+  'san-mig-light-bucket': [{ inventoryId: 'san-mig-light', qty: 6 }],
+  'san-mig-apple-bucket': [{ inventoryId: 'san-mig-apple', qty: 6 }],
+  'pale-pilsen-bucket': [{ inventoryId: 'pale-pilsen', qty: 6 }],
+
+  // 1 Lomi order = 1 pc Canton (nothing shows on the Lomi row)
+  lomi: [{ inventoryId: 'canton', qty: 1 }],
+
+  // Seafoods
+  // Grilled Malasugi w/Rice also comes off the Grilled Malasugi/Blue Marlin stock
+  'grilled-malasugi-rice': [
+    { inventoryId: 'grilled-malasugi-w-rice', qty: 1 },
+    { inventoryId: 'grilled-malasugi-blue-marlin', qty: 1 },
+  ],
+  // Spicy Fish Tinola (P310) = 2 pcs of fish tinola stock
+  'spicy-fish-tinola': [{ inventoryId: 'spicy-fish-tinola', qty: 2 }],
+  // Spicy Fish Tinola w/ Rice (P160) = 1 pc of fish tinola stock (also tallied on its own w/Rice row)
+  'spicy-fish-tinola-rice': [
+    { inventoryId: 'fish-tinola-w-rice', qty: 1 },
+    { inventoryId: 'spicy-fish-tinola', qty: 1 },
+  ],
+  'grilled-whole-fish': [{ inventoryId: 'grilled-whole-fish', qty: 1 }],
+  'pampano-reg': [{ inventoryId: 'pampano', qty: 1 }],
+  'pampano-med': [{ inventoryId: 'pampano', qty: 1 }],
+  'pampano-large': [{ inventoryId: 'pampano', qty: 1 }],
+};
+
+function deductionsFor(productId: string, price: number): Deduction[] {
+  if (price <= 0) return []; // per-gram items never touch the sheet
+  const rule = STOCK_RULES[productId];
+  if (rule) return rule;
+  const link = INVENTORY_LINK[productId];
+  return link ? [{ inventoryId: link, qty: 1 }] : [];
+}
+
+export const POS_PRODUCTS: PosProduct[] = [
+  ...MENU_ITEMS.filter((m) => !SPLIT_IDS.has(m.id)).map((m) => ({
+    id: m.id,
+    name: m.name,
+    category: m.category,
+    price: m.price,
+    variablePrice: m.price <= 0,
+    inventoryId: deductionsFor(m.id, m.price)[0]?.inventoryId,
+    deductions: deductionsFor(m.id, m.price),
+  })),
+  ...SOFTDRINK_EXTRAS,
+];
+
+export const POS_LINKS = INVENTORY_LINK;
+
+// Where a menu item's STOCK lives on the Inventory Sheet. Used by Opening Stock
+// (Beginning) and Production (Deliveries). Items with no stock row return undefined.
+const STOCK_ROW_OVERRIDE: Record<string, string | null> = {
+  'grilled-malasugi-rice': 'grilled-malasugi-blue-marlin',
+  'spicy-fish-tinola-rice': 'spicy-fish-tinola',
+  'bam-i': null, // made from Sotanghon + Canton, has no stock of its own
+};
+
+export function stockRowFor(menuId: string): string | undefined {
+  if (menuId in STOCK_ROW_OVERRIDE) return STOCK_ROW_OVERRIDE[menuId] ?? undefined;
+  return INVENTORY_LINK[menuId];
+}

@@ -1,0 +1,166 @@
+import { ref, set, get, update, increment } from 'firebase/database';
+import { format, parseISO, addDays, subDays } from 'date-fns';
+import { db } from './firebase';
+import type { InventoryLine, InventoryMap } from '../types';
+import { INVENTORY_ITEM_BY_ID } from './inventoryItems';
+import type { InventoryItem } from './inventoryItems';
+
+export type InventoryField = keyof InventoryLine;
+
+/** Save one row of the sheet. Empty rows are removed from the database. */
+export async function saveInventoryLine(
+  date: string,
+  itemId: string,
+  line: InventoryLine
+): Promise<void> {
+  const clean: InventoryLine = {};
+  (Object.keys(line) as InventoryField[]).forEach((k) => {
+    const v = line[k];
+    if (typeof v === 'number' && !Number.isNaN(v)) clean[k] = v;
+  });
+  const hasData = Object.keys(clean).length > 0;
+  await set(ref(db, `daily/${date}/inventory/${itemId}`), hasData ? clean : null);
+}
+
+/** Save ONE cell. Safer than saving the whole row, because the POS may have
+ *  added to the Sales cell while this page was open. */
+export async function saveInventoryField(
+  date: string,
+  itemId: string,
+  field: InventoryField,
+  value: number | undefined
+): Promise<void> {
+  const v = typeof value === 'number' && !Number.isNaN(value) ? value : null;
+  await set(ref(db, `daily/${date}/inventory/${itemId}/${field}`), v);
+}
+
+/** Every row on the form (including the indented ones) is counted on its own. */
+export function totalSales(item: InventoryItem, map: InventoryMap): number {
+  return map[item.id]?.sales ?? 0;
+}
+
+/** Ending = Beginning + Deliveries - Sales - Pullout. Null when nothing is entered yet. */
+export function computeEnding(item: InventoryItem, map: InventoryMap): number | null {
+  const line = map[item.id] ?? {};
+  const sales = totalSales(item, map);
+  const touched =
+    line.beginning !== undefined ||
+    line.deliveries !== undefined ||
+    line.pullout !== undefined ||
+    sales > 0;
+  if (!touched) return null;
+  return (line.beginning ?? 0) + (line.deliveries ?? 0) - sales - (line.pullout ?? 0);
+}
+
+/** Actual Count - Ending. 0 = tally matches. Negative = missing stock. */
+export function computeVariance(item: InventoryItem, map: InventoryMap): number | null {
+  const actual = map[item.id]?.actual;
+  const ending = computeEnding(item, map);
+  if (actual === undefined || ending === null) return null;
+  return actual - ending;
+}
+
+/** Tomorrow's Beginning = yesterday's Actual Count (or its Ending if no count was made). */
+export function carryOverBeginning(prev: InventoryMap): Record<string, number> {
+  const out: Record<string, number> = {};
+  Object.keys(prev).forEach((id) => {
+    const item = INVENTORY_ITEM_BY_ID[id];
+    if (!item) return;
+    const value = prev[id]?.actual ?? computeEnding(item, prev);
+    if (value !== null && value !== undefined) out[id] = value;
+  });
+  return out;
+}
+
+const dayAfter = (date: string) => format(addDays(parseISO(date), 1), 'yyyy-MM-dd');
+const dayBefore = (date: string, n = 1) => format(subDays(parseISO(date), n), 'yyyy-MM-dd');
+
+async function readInventory(date: string): Promise<InventoryMap> {
+  const snap = await get(ref(db, `daily/${date}/inventory`));
+  return snap.exists() ? (snap.val() as InventoryMap) : {};
+}
+
+/**
+ * END OF SHIFT: today's closing stock (Actual Count, or Ending if no count was made)
+ * becomes tomorrow's Beginning. Overwrites tomorrow's Beginning on purpose - the
+ * latest shift end is the truth. Returns how many rows were carried.
+ */
+export async function carryToNextDay(date: string): Promise<number> {
+  const today = await readInventory(date);
+  const carried = carryOverBeginning(today);
+  const ids = Object.keys(carried);
+  if (ids.length === 0) return 0;
+
+  const next = dayAfter(date);
+  const updates: Record<string, unknown> = {};
+  ids.forEach((id) => {
+    updates[`daily/${next}/inventory/${id}/beginning`] = carried[id];
+  });
+  updates[`daily/${next}/date`] = next;
+  await update(ref(db), updates);
+  return ids.length;
+}
+
+/**
+ * Safety net: if a day has no Beginning numbers yet (shift was never ended),
+ * pull them from the most recent earlier day (looks back up to 7 days).
+ * Only fills Beginning cells that are still empty. Returns rows filled.
+ */
+export async function ensureBeginning(date: string): Promise<number> {
+  const current = await readInventory(date);
+  if (Object.values(current).some((l) => l?.beginning !== undefined)) return 0;
+
+  for (let i = 1; i <= 7; i++) {
+    const prev = await readInventory(dayBefore(date, i));
+    if (Object.keys(prev).length === 0) continue;
+    const carried = carryOverBeginning(prev);
+    const updates: Record<string, unknown> = {};
+    Object.keys(carried).forEach((id) => {
+      updates[`daily/${date}/inventory/${id}/beginning`] = carried[id];
+    });
+    if (Object.keys(updates).length === 0) return 0;
+    await update(ref(db), updates);
+    return Object.keys(updates).length;
+  }
+  return 0;
+}
+
+/** Opening Stock page: write every Beginning cell in one atomic update. */
+export async function saveBeginnings(date: string, map: InventoryMap): Promise<void> {
+  const updates: Record<string, unknown> = {};
+  Object.keys(INVENTORY_ITEM_BY_ID).forEach((id) => {
+    const v = map[id]?.beginning;
+    updates[`daily/${date}/inventory/${id}/beginning`] =
+      typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  });
+  await update(ref(db), updates);
+}
+
+/**
+ * Production -> Inventory Sheet. Adds the produced quantity to the row's Deliveries
+ * and logs it under daily/<date>/production so it can be shown and undone.
+ */
+export async function addProduction(
+  date: string,
+  menuId: string,
+  rowId: string | undefined,
+  qty: number
+): Promise<void> {
+  const updates: Record<string, unknown> = {};
+  updates[`daily/${date}/production/${menuId}`] = increment(qty);
+  if (rowId) updates[`daily/${date}/inventory/${rowId}/deliveries`] = increment(qty);
+  await update(ref(db), updates);
+}
+
+/** Undo one production entry: gives the Deliveries back and removes the log line. */
+export async function removeProduction(
+  date: string,
+  menuId: string,
+  rowId: string | undefined,
+  qty: number
+): Promise<void> {
+  const updates: Record<string, unknown> = {};
+  updates[`daily/${date}/production/${menuId}`] = null;
+  if (rowId) updates[`daily/${date}/inventory/${rowId}/deliveries`] = increment(-qty);
+  await update(ref(db), updates);
+}

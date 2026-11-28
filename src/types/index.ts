@@ -1,0 +1,96 @@
+export interface MenuItem {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  unit?: string; // e.g. "pcs", "per gram"
+}
+
+export interface StockEntry {
+  [itemId: string]: number;
+}
+
+export interface SaleEntry {
+  id: string;
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  timestamp: number;
+  recordedBy?: string;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: 'Cashier' | 'Cook' | 'Server' | 'Manager' | 'Other';
+  timeIn?: string;
+  timeOut?: string;
+}
+
+export interface InventoryLine {
+  beginning?: number;
+  deliveries?: number;
+  sales?: number;
+  pullout?: number;
+  actual?: number; // physical "Actual Count"
+}
+
+export type InventoryMap = Record<string, InventoryLine>;
+
+export type PaymentMethod = 'Cash' | 'GCash' | 'Card';
+export type OrderType = 'Dine-in' | 'Take-out';
+
+export interface OrderLine {
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  total: number; // before discount
+  inventoryId?: string;
+  deductions?: { inventoryId: string; qty: number }[]; // exact stock taken, used to reverse on void
+  saleId?: string;
+}
+
+export interface Order {
+  id: string;
+  number: number; // running number for the day
+  date: string;
+  timestamp: number;
+  cashier: string;
+  orderType: OrderType;
+  table?: string;
+  lines: OrderLine[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  payment: PaymentMethod;
+  tendered?: number;
+  change?: number;
+  voided?: boolean;
+}
+
+export interface DailyRecord {
+  date: string; // YYYY-MM-DD
+  openingStock: StockEntry;
+  production: StockEntry;
+  sales: SaleEntry[];
+  staff: StaffMember[];
+  inventory?: InventoryMap; // paper-form style stock sheet
+  orders?: Record<string, Order>; // POS orders
+  orderCount?: number;
+  notes?: string;
+  closed: boolean;
+  closedAt?: number;
+  totalSalesAmount?: number;
+  totalItemsSold?: number;
+}
+
+export interface DashboardStats {
+  totalSales: number;
+  totalItems: number;
+  topItems: { name: string; qty: number; amount: number }[];
+  lowStock: { name: string; remaining: number }[];
+  staffCount: number;
+}
