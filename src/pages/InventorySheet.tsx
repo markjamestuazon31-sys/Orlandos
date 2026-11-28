@@ -164,7 +164,7 @@ export default function InventorySheet() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 text-center">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
         <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
           <p className="text-xs text-slate-500">Items</p>
           <p className="text-xl font-bold text-white">{summary.total}</p>
@@ -209,10 +209,10 @@ export default function InventorySheet() {
               key={section.title}
               className="rounded-2xl border border-slate-700/60 bg-slate-800/40 overflow-x-auto"
             >
-              <table className="w-full min-w-[760px] text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="bg-slate-700/40">
-                    <th className="px-4 py-2 text-left text-xs font-bold uppercase tracking-wide text-orange-400">
+                    <th className="sticky left-0 z-10 bg-slate-700 min-w-[9.5rem] px-4 py-2 text-left text-xs font-bold uppercase tracking-wide text-orange-400">
                       {section.title}
                     </th>
                     <th className={th}>Beginning</th>
@@ -235,8 +235,8 @@ export default function InventorySheet() {
                     return (
                       <tr key={item.id} className="border-t border-slate-700/40">
                         <td
-                          className={`py-1.5 pr-2 ${
-                            isSub ? 'pl-10 text-xs text-slate-400' : 'pl-4 font-medium text-white'
+                          className={`sticky left-0 z-10 bg-slate-800 min-w-[9.5rem] py-1.5 pr-2 ${
+                            isSub ? 'pl-8 text-xs text-slate-400' : 'pl-4 font-medium text-white'
                           }`}
                         >
                           {item.name}
