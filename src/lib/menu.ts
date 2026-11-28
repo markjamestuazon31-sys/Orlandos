@@ -13,7 +13,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'grilled-malasugi-rice', name: 'Grilled Malasugi w/ Rice', category: 'Combo Meals', price: 210 },
   { id: 'pork-sisig-rice', name: 'Pork Sisig w/ Rice', category: 'Combo Meals', price: 120 },
   { id: 'beef-linaga-rice', name: 'Beef Linaga w/ Rice', category: 'Combo Meals', price: 175 },
-  { id: 'spicy-fish-tinola-rice', name: 'Spicy Fish Tinola w/ Rice', category: 'Combo Meals', price: 160 },
+  { id: 'spicy-fish-tinola-rice', name: 'Spicy Fish Tinola w/ Rice', category: 'Combo Meals', price: 210 },
 
   // PORK
   { id: 'pork-inasal', name: 'Pork Inasal', category: 'Pork', price: 43 },
