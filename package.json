@@ -27,5 +27,8 @@
     "tailwindcss": "^4.1.4",
     "typescript": "~7.0.2",
     "vite": "^6.3.5"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node"
   }
 }
