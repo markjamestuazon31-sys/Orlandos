@@ -90,6 +90,7 @@ const INVENTORY_LINK: Record<string, string> = {
   'water-500': 'n-s-mineral-water-500ml',
   'water-1l': 'n-s-mineral-water-1l',
   'cucumber-juice': 'cucumber-tea-glass',
+  'cucumber-juice-pitcher': 'cucumber-tea-pitcher',
   'iced-tea-glass': 'iced-tea-glass',
   'iced-tea-pitcher': 'iced-tea-pitcher',
   // Beer
