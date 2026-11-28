@@ -10,7 +10,7 @@ import {
   computeDashboardStats,
   getRecommendations,
 } from '../lib/dailyService';
-import type { DailyRecord, SaleEntry } from '../types';
+import type { DailyRecord } from '../types';
 
 export default function Report() {
   const [record, setRecord] = useState<DailyRecord | null>(null);
@@ -52,9 +52,6 @@ export default function Report() {
     );
   }
 
-  const sales = (record.sales
-    ? Object.values(record.sales).filter(Boolean)
-    : []) as SaleEntry[];
   const stats = computeDashboardStats(record);
   const remaining = remainingFromInventory(record);
   const recommendations = getRecommendations(record);
