@@ -32,6 +32,7 @@ export default function Layout() {
   const visibleItems = navItems.filter((item) => isAdmin || !item.adminOnly);
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const fullWidth = location.pathname.startsWith('/pos');
 
   // Phone / tablet: close the menu after choosing a page.
   useEffect(() => {
@@ -131,8 +132,10 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 min-w-0 overflow-x-hidden">
-        <div className="p-3 sm:p-5 xl:p-8 max-w-6xl mx-auto">
+      {/* overflow-x-clip (not hidden): "hidden" turns <main> into a scroll container and silently breaks position: sticky inside it */}
+      <main className="flex-1 min-w-0 overflow-x-clip">
+        {/* POS uses the full width (menu + cart); other pages stay in a centered column */}
+        <div className={`p-3 sm:p-5 xl:p-6 ${fullWidth ? '' : 'max-w-6xl mx-auto xl:p-8'}`}>
           <Outlet />
         </div>
       </main>
