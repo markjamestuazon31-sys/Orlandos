@@ -12,7 +12,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'pork-inasal-rice', name: 'Pork Inasal w/ Rice', category: 'Combo Meals', price: 115 },
   { id: 'grilled-malasugi-rice', name: 'Grilled Malasugi w/ Rice', category: 'Combo Meals', price: 210 },
   { id: 'pork-sisig-rice', name: 'Pork Sisig w/ Rice', category: 'Combo Meals', price: 120 },
-  { id: 'beef-linaga-rice', name: 'Beef Linaga w/ Rice', category: 'Combo Meals', price: 175 },
+  { id: 'beef-linaga-rice', name: 'Beef Nilaga w/ Rice', category: 'Combo Meals', price: 175 },
   { id: 'spicy-fish-tinola-rice', name: 'Spicy Fish Tinola w/ Rice', category: 'Combo Meals', price: 210 },
 
   // PORK
@@ -111,7 +111,6 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'water-1l', name: 'Bottled Water 1L', category: 'Drinks', price: 50 },
   { id: 'blue-lemonade', name: 'Blue Lemonade', category: 'Drinks', price: 50 },
   { id: 'cucumber-juice', name: 'Cucumber Juice', category: 'Drinks', price: 50 },
-  { id: 'cucumber-juice-pitcher', name: 'Cucumber Juice (Pitcher)', category: 'Drinks', price: 150 },
   { id: 'iced-tea-glass', name: 'Iced Tea (Glass)', category: 'Drinks', price: 50 },
   { id: 'iced-tea-pitcher', name: 'Iced Tea (Pitcher)', category: 'Drinks', price: 150 },
   { id: 'pineapple', name: 'Pineapple', category: 'Drinks', price: 50 },

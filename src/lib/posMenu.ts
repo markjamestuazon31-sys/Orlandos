@@ -90,7 +90,6 @@ const INVENTORY_LINK: Record<string, string> = {
   'water-500': 'n-s-mineral-water-500ml',
   'water-1l': 'n-s-mineral-water-1l',
   'cucumber-juice': 'cucumber-tea-glass',
-  'cucumber-juice-pitcher': 'cucumber-tea-pitcher',
   'iced-tea-glass': 'iced-tea-glass',
   'iced-tea-pitcher': 'iced-tea-pitcher',
   // Beer
@@ -130,15 +129,37 @@ const SOFTDRINK_EXTRAS: PosProduct[] = [
 const DRESSED = 'dressed-chicken';
 
 const STOCK_RULES: Record<string, Deduction[]> = {
-  // Chicken: every chicken dish (except Chicken Inasal) takes stock ONLY from the
-  // Dressed Chicken row: whole = 1, half = 0.5. Their own rows on the sheet stay empty.
-  'buttered-chicken-whole': [{ inventoryId: DRESSED, qty: 1 }],
-  'buttered-chicken-half': [{ inventoryId: DRESSED, qty: 0.5 }],
-  'lutong-bahay-whole': [{ inventoryId: DRESSED, qty: 1 }],
-  'lutong-bahay-half': [{ inventoryId: DRESSED, qty: 0.5 }],
-  'fried-chicken-whole': [{ inventoryId: DRESSED, qty: 1 }],
-  'fried-chicken-half': [{ inventoryId: DRESSED, qty: 0.5 }],
-  'chicken-adobo': [{ inventoryId: DRESSED, qty: 1 }],
+  // Chicken: every chicken dish (except Chicken Inasal) counts on its own row AND uses Dressed Chicken
+  // (whole = 1 dressed chicken, half = 1/2 dressed chicken)
+  'buttered-chicken-whole': [
+    { inventoryId: 'buttered-chicken-whole', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+  'buttered-chicken-half': [
+    { inventoryId: 'buttered-chicken-half', qty: 1 },
+    { inventoryId: DRESSED, qty: 0.5 },
+  ],
+  'lutong-bahay-whole': [
+    { inventoryId: 'lutong-bahay', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+  'lutong-bahay-half': [
+    { inventoryId: 'lutong-bahay', qty: 1 },
+    { inventoryId: DRESSED, qty: 0.5 },
+  ],
+  'fried-chicken-whole': [
+    { inventoryId: 'fried-chicken-whole', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
+  'fried-chicken-half': [
+    { inventoryId: 'fried-chicken-half', qty: 1 },
+    { inventoryId: DRESSED, qty: 0.5 },
+  ],
+
+  'chicken-adobo': [
+    { inventoryId: 'chicken-adobo', qty: 1 },
+    { inventoryId: DRESSED, qty: 1 },
+  ],
 
   // Pancit
   // 1 Sotanghon order uses 5 pcs of sotanghon stock
@@ -153,6 +174,11 @@ const STOCK_RULES: Record<string, Deduction[]> = {
   'chicken-inasal-rice': [{ inventoryId: 'chicken-inasal', qty: 1 }],
   // Pork Inasal w/ Rice = 2 pcs of Pork Inasal stock
   'pork-inasal-rice': [{ inventoryId: 'pork-inasal', qty: 2 }],
+
+  // These take stock from another row and show NOTHING on their own row
+  'beef-linaga-rice': [{ inventoryId: 'beef-nilaga', qty: 1 }], // Beef Nilaga w/ Rice -> Beef Nilaga
+  'sinigang-pasayan': [{ inventoryId: 'garlic-shrimp', qty: 1 }], // Sinigang Pasayan -> Garlic Shrimp
+  'pata-nilaga': [{ inventoryId: 'pork-nilaga', qty: 1 }], // Pata Nilaga -> Pork Nilaga
 
   // Buckets: 1 bucket = 6 bottles taken from the bottle's row
   'san-mig-light-bucket': [{ inventoryId: 'san-mig-light', qty: 6 }],
@@ -210,6 +236,9 @@ const STOCK_ROW_OVERRIDE: Record<string, string | null> = {
   'grilled-malasugi-rice': 'grilled-malasugi-blue-marlin',
   'spicy-fish-tinola-rice': 'spicy-fish-tinola',
   'bam-i': null, // made from Sotanghon + Canton, has no stock of its own
+  'beef-linaga-rice': 'beef-nilaga',
+  'sinigang-pasayan': 'garlic-shrimp',
+  'pata-nilaga': 'pork-nilaga',
 };
 
 export function stockRowFor(menuId: string): string | undefined {
