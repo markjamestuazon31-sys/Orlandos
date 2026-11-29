@@ -12,6 +12,8 @@ export interface PosProduct {
   category: string;
   price: number;
   variablePrice: boolean; // cashier types the amount (e.g. fish sold per gram)
+  gramRate?: number; // pesos per gram - POS asks for grams and calculates the price
+  sizes?: { label: string; product: PosProduct }[]; // POS asks which size, then sells that size's product
   inventoryId?: string; // main row on the Inventory Sheet
   deductions?: Deduction[]; // every row this product takes stock from (includes the main row)
 }
@@ -184,6 +186,26 @@ const STOCK_RULES: Record<string, Deduction[]> = {
   // P. Yangchow (rice) = 2 pcs of Spamsilog stock
   'p-yangchow': [{ inventoryId: 'spamsilog', qty: 2 }],
 
+  // Crispy Pata / Crispy Ulo: every size takes 1 from the main row
+  // (Reg / Large are also tallied on their indented size row)
+  'crispy-pata-reg': [
+    { inventoryId: 'crispy-pata-reg', qty: 1 },
+    { inventoryId: 'crispy-pata', qty: 1 },
+  ],
+  'crispy-pata-large': [
+    { inventoryId: 'crispy-pata-large', qty: 1 },
+    { inventoryId: 'crispy-pata', qty: 1 },
+  ],
+  'crispy-pata-xl': [{ inventoryId: 'crispy-pata', qty: 1 }],
+  'crispy-ulo-reg': [
+    { inventoryId: 'crispy-ulo-reg', qty: 1 },
+    { inventoryId: 'crispy-ulo', qty: 1 },
+  ],
+  'crispy-ulo-large': [
+    { inventoryId: 'crispy-ulo-large', qty: 1 },
+    { inventoryId: 'crispy-ulo', qty: 1 },
+  ],
+
   // Buckets: 1 bucket = 6 bottles taken from the bottle's row
   'san-mig-light-bucket': [{ inventoryId: 'san-mig-light', qty: 6 }],
   'san-mig-apple-bucket': [{ inventoryId: 'san-mig-apple', qty: 6 }],
@@ -219,18 +241,62 @@ function deductionsFor(productId: string, price: number): Deduction[] {
   return link ? [{ inventoryId: link, qty: 1 }] : [];
 }
 
-export const POS_PRODUCTS: PosProduct[] = [
+const BASE_PRODUCTS: PosProduct[] = [
   ...MENU_ITEMS.filter((m) => !SPLIT_IDS.has(m.id)).map((m) => ({
     id: m.id,
     name: m.name,
     category: m.category,
     price: m.price,
     variablePrice: m.price <= 0,
+    gramRate: m.gramRate,
     inventoryId: deductionsFor(m.id, m.price)[0]?.inventoryId,
     deductions: deductionsFor(m.id, m.price),
   })),
   ...SOFTDRINK_EXTRAS,
 ];
+
+// One tile that asks for the size, then sells the real size item (own price + stock rule).
+const SIZE_GROUPS: { id: string; name: string; sizes: { id: string; label: string }[] }[] = [
+  {
+    id: 'pampano',
+    name: 'Pampano',
+    sizes: [
+      { id: 'pampano-reg', label: 'Regular' },
+      { id: 'pampano-med', label: 'Medium' },
+      { id: 'pampano-large', label: 'Large' },
+    ],
+  },
+];
+
+function buildPosProducts(): PosProduct[] {
+  const hidden = new Set(SIZE_GROUPS.flatMap((g) => g.sizes.map((s) => s.id)));
+  const out: PosProduct[] = [];
+  const placed = new Set<string>();
+  BASE_PRODUCTS.forEach((p) => {
+    if (!hidden.has(p.id)) {
+      out.push(p);
+      return;
+    }
+    const group = SIZE_GROUPS.find((g) => g.sizes.some((s) => s.id === p.id));
+    if (!group || placed.has(group.id)) return;
+    placed.add(group.id);
+    const sizes = group.sizes.map((s) => ({
+      label: s.label,
+      product: BASE_PRODUCTS.find((b) => b.id === s.id) as PosProduct,
+    }));
+    out.push({
+      id: group.id,
+      name: group.name,
+      category: p.category,
+      price: Math.min(...sizes.map((s) => s.product.price)),
+      variablePrice: false,
+      sizes,
+    });
+  });
+  return out;
+}
+
+export const POS_PRODUCTS: PosProduct[] = buildPosProducts();
 
 export const POS_LINKS = INVENTORY_LINK;
 
@@ -240,6 +306,11 @@ const STOCK_ROW_OVERRIDE: Record<string, string | null> = {
   'grilled-malasugi-rice': 'grilled-malasugi-blue-marlin',
   'spicy-fish-tinola-rice': 'spicy-fish-tinola',
   'bam-i': null, // made from Sotanghon + Canton, has no stock of its own
+  'crispy-pata-reg': 'crispy-pata',
+  'crispy-pata-large': 'crispy-pata',
+  'crispy-pata-xl': 'crispy-pata',
+  'crispy-ulo-reg': 'crispy-ulo',
+  'crispy-ulo-large': 'crispy-ulo',
   'beef-linaga-rice': 'beef-nilaga',
   'sinigang-pasayan': 'garlic-shrimp',
   'pata-nilaga': 'pork-nilaga',

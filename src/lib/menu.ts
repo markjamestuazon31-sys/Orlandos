@@ -59,10 +59,11 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'grilled-malasugi', name: 'Grilled Malasugi', category: 'Seafood', price: 510 },
   { id: 'grilled-whole-fish', name: 'Grilled Whole Fish', category: 'Seafood', price: 510 },
   { id: 'fish-kinilaw', name: 'Fish Kinilaw', category: 'Seafood', price: 330 },
-  { id: 'grilled-tuna-belly', name: 'Grilled Tuna Belly', category: 'Seafood', price: 0, unit: 'per gram' },
+  { id: 'grilled-tuna-belly', name: 'Grilled Tuna Belly', category: 'Seafood', price: 0, unit: 'per gram', gramRate: 1 },
+  { id: 'grilled-malasugi-belly', name: 'Grilled Malasugi Belly', category: 'Seafood', price: 0, unit: 'per gram', gramRate: 1 },
   { id: 'lapu-lapu', name: 'Lapu-Lapu', category: 'Seafood', price: 0, unit: 'per gram' },
   { id: 'pampano-reg', name: 'Pampano (Regular)', category: 'Seafood', price: 395 },
-  { id: 'pampano-med', name: 'Pampano (Medium)', category: 'Seafood', price: 495 },
+  { id: 'pampano-med', name: 'Pampano (Medium)', category: 'Seafood', price: 496 },
   { id: 'pampano-large', name: 'Pampano (Large)', category: 'Seafood', price: 625 },
 
   // CHICKEN

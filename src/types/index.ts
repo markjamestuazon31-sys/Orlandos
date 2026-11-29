@@ -4,6 +4,7 @@ export interface MenuItem {
   category: string;
   price: number;
   unit?: string; // e.g. "pcs", "per gram"
+  gramRate?: number; // pesos per gram: the POS asks for grams and works out the price
 }
 
 export interface StockEntry {
