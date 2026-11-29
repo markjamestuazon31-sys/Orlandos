@@ -17,7 +17,7 @@ export interface InventorySection {
   items: InventoryItem[];
 }
 
-type Def = string | { name: string; subs: string[] };
+type Def = string | { id: string; name: string } | { name: string; subs: string[] };
 
 const slug = (s: string) =>
   s
@@ -32,6 +32,11 @@ function buildSection(title: string, defs: Def[]): InventorySection {
       items.push({ id: slug(d), name: d });
       return;
     }
+    if (!('subs' in d)) {
+      // Row with a fixed id (the name on the form can change without breaking saved data / POS links).
+      items.push({ id: d.id, name: d.name });
+      return;
+    }
     const parentId = slug(d.name);
     const childIds = d.subs.map((s) => slug(s));
     items.push({ id: parentId, name: d.name, childIds });
@@ -40,7 +45,71 @@ function buildSection(title: string, defs: Def[]): InventorySection {
   return { title, items };
 }
 
+// SECTION ORDER = the order of the paper form, page by page:
+//   Page 1: Softdrinks, Beer, Liquor, Beverages, Beef, Chicken
+//   Page 2: Pork, Seafoods, Silog, Pancit
 export const INVENTORY_SECTIONS: InventorySection[] = [
+  buildSection('Softdrinks', [
+    'Coke 1.5',
+    'Coke Mismo',
+    'Coke in Can',
+    'Royal 1.5',
+    'Royal Mismo',
+    'Sprite 1.5',
+    'Sprite Mismo',
+  ]),
+  buildSection('Beer', [
+    'Cali',
+    'Pale Pilsen',
+    'Premium Malt',
+    'Premium Malt in Can',
+    'Red Horse 1L (Super)',
+    'Red Horse 1L',
+    'RH Stallion',
+    'San Mig Apple',
+    'San Mig Free',
+    'San Mig Light 1L',
+    'San Mig Light',
+    'San Mig Negra',
+    'San Mig Superdry',
+    'San Mig Superdry in Can',
+  ]),
+  buildSection('Liquor', ['Ambrusco', 'Fundador', 'GSM Mojito', 'Primera']),
+  buildSection('Beverages', [
+    'N.S Mineral Water 1L',
+    'N.S Mineral Water 500ML',
+    'N.S Mineral Water 350ML',
+    'Cucumber Tea Pack',
+    'Iced Tea Pack',
+    'Calamansi Juice Pitcher',
+    'Calamansi Juice',
+    'Cucumber Tea Glass',
+    'Cucumber Tea Pitcher',
+    'Iced Tea Glass',
+    'Iced Tea Pitcher',
+    'Coffee',
+  ]),
+  buildSection('Beef', [
+    // These two paper rows now hold the snacks (they used to be Beef Ampalaya / Beef Balbacua).
+    // ids stay 'cheese-stick' / 'french-fries' so the POS links and saved data keep working.
+    { id: 'cheese-stick', name: 'Cheese Sticks' },
+    { id: 'french-fries', name: 'French Fries' },
+    'Beef Brisket',
+    { name: 'Beef Nilaga', subs: ['Beef Nilaga with Rice'] },
+    'Beef Steak',
+    'Bulalo King',
+    'Caldereta',
+  ]),
+  buildSection('Chicken', [
+    'Chicken Inasal',
+    'Buttered Chicken Whole',
+    'Buttered Chicken Half',
+    'Chicken Adobo',
+    'Fried Chicken Whole',
+    'Fried Chicken Half',
+    'Lutong Bahay',
+    'Dressed Chicken',
+  ]),
   buildSection('Pork', [
     'Pork Ampalaya',
     { name: 'Crispy Pata', subs: ['Crispy Pata - Reg', 'Crispy Pata - Large'] },
@@ -88,66 +157,6 @@ export const INVENTORY_SECTIONS: InventorySection[] = [
   ]),
   buildSection('Silog', ['Longsilog', 'Spamsilog', 'Tapsilog']),
   buildSection('Pancit', ['Bihon', 'Canton', 'Miki', 'Sotanghon', 'Bam-i', 'Lomi', 'Sotanghon Pack']),
-  buildSection('Softdrinks', [
-    'Coke 1.5',
-    'Coke Mismo',
-    'Coke in Can',
-    'Royal 1.5',
-    'Royal Mismo',
-    'Sprite 1.5',
-    'Sprite Mismo',
-  ]),
-  buildSection('Beer', [
-    'Cali',
-    'Pale Pilsen',
-    'Premium Malt',
-    'Premium Malt in Can',
-    'Red Horse 1L (Super)',
-    'Red Horse 1L',
-    'RH Stallion',
-    'San Mig Apple',
-    'San Mig Free',
-    'San Mig Light 1L',
-    'San Mig Light',
-    'San Mig Negra',
-    'San Mig Superdry',
-    'San Mig Superdry in Can',
-  ]),
-  buildSection('Liquor', ['Ambrusco', 'Fundador', 'GSM Mojito', 'Primera']),
-  buildSection('Beverages', [
-    'N.S Mineral Water 1L',
-    'N.S Mineral Water 500ML',
-    'N.S Mineral Water 350ML',
-    'Cucumber Tea Pack',
-    'Iced Tea Pack',
-    'Calamansi Juice Pitcher',
-    'Calamansi Juice',
-    'Cucumber Tea Glass',
-    'Cucumber Tea Pitcher',
-    'Iced Tea Glass',
-    'Iced Tea Pitcher',
-    'Coffee',
-  ]),
-  buildSection('Beef', [
-    'Beef Ampalaya',
-    'Beef Balbacua',
-    'Beef Brisket',
-    { name: 'Beef Nilaga', subs: ['Beef Nilaga with Rice'] },
-    'Beef Steak',
-    'Bulalo King',
-    'Caldereta',
-  ]),
-  buildSection('Chicken', [
-    'Chicken Inasal',
-    'Buttered Chicken Whole',
-    'Buttered Chicken Half',
-    'Chicken Adobo',
-    'Fried Chicken Whole',
-    'Fried Chicken Half',
-    'Lutong Bahay',
-    'Dressed Chicken',
-  ]),
-  buildSection('Snacks & Desserts', ['French Fries', 'Cheese Stick']),
 ];
 
 export const ALL_INVENTORY_ITEMS: InventoryItem[] = INVENTORY_SECTIONS.flatMap((s) => s.items);
@@ -155,3 +164,6 @@ export const ALL_INVENTORY_ITEMS: InventoryItem[] = INVENTORY_SECTIONS.flatMap((
 export const INVENTORY_ITEM_BY_ID: Record<string, InventoryItem> = Object.fromEntries(
   ALL_INVENTORY_ITEMS.map((i) => [i.id, i])
 );
+
+/** The paper form is 2 pages. The sheet / printed form starts page 2 at this section. */
+export const PAGE_2_STARTS_AT = 'Pork';

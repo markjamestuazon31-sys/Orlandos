@@ -3,7 +3,8 @@ import { db } from './firebase';
 import type { DailyRecord, SaleEntry, StaffMember, StockEntry, DashboardStats } from '../types';
 import { format } from 'date-fns';
 import { MENU_ITEMS } from './menu';
-import { carryToNextDay, computeEnding } from './inventoryService';
+import { computeEnding } from './inventoryService';
+import { endShift } from './shiftReport';
 import { ALL_INVENTORY_ITEMS } from './inventoryItems';
 import { stockRowFor } from './posMenu';
 
@@ -63,7 +64,7 @@ export async function saveStaff(date: string, staff: StaffMember[]): Promise<voi
   await update(getDailyRef(date), { staff });
 }
 
-export async function closeDay(date: string, notes?: string): Promise<void> {
+export async function closeDay(date: string, notes?: string, closedBy?: string): Promise<void> {
   const record = await getDailyRecord(date);
   if (!record) return;
 
@@ -79,8 +80,9 @@ export async function closeDay(date: string, notes?: string): Promise<void> {
     totalItemsSold,
   });
 
-  // Closing stock of today = Beginning of tomorrow
-  await carryToNextDay(date);
+  // Ends the shift: saves the paper-style inventory form AND
+  // carries today's closing stock to tomorrow's Beginning.
+  await endShift(date, closedBy ?? '');
 }
 
 export function subscribeToDaily(

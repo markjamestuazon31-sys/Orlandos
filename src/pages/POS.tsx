@@ -24,7 +24,9 @@ import { checkout, computeDiscount, voidOrder } from '../lib/posService';
 import type { DiscountMode } from '../lib/posService';
 import type { Order, OrderType, PaymentMethod } from '../types';
 import { useAuth } from '../lib/authContext';
-import { carryToNextDay } from '../lib/inventoryService';
+import { endShift } from '../lib/shiftReport';
+import type { ShiftSnapshot } from '../lib/shiftReport';
+import ShiftEndForm from '../components/ShiftEndForm';
 import {
   deleteOpenTable,
   mergeLines,
@@ -305,13 +307,21 @@ export default function POS() {
 
   // ---------- end shift: today's closing stock -> tomorrow's Beginning ----------
   const [ending, setEnding] = useState(false);
+  // The paper-style inventory form that opens automatically when the shift ends.
+  const [shiftForm, setShiftForm] = useState<{ snapshot: ShiftSnapshot; preparedBy: string } | null>(null);
   const handleEndShift = async () => {
-    if (!confirm("End shift? Today's Ending stock (or Actual Count if entered) will become tomorrow's Beginning.")) return;
+    if (
+      !confirm(
+        "End shift? The inventory form (Beginning, Deliveries, Sales, Ending...) will be generated, and today's Ending stock (or Actual Count if entered) will become tomorrow's Beginning."
+      )
+    )
+      return;
     setEnding(true);
     setError('');
     try {
-      const n = await carryToNextDay(date);
-      alert(n > 0 ? `Shift ended. ${n} items carried to tomorrow's Beginning.` : 'Shift ended. Nothing to carry over yet.');
+      const preparedBy = cashier || user?.email?.split('@')[0] || '';
+      const snapshot = await endShift(date, preparedBy);
+      setShiftForm({ snapshot, preparedBy });
     } catch {
       setError('Could not end the shift. Check your connection and try again.');
     } finally {
@@ -933,6 +943,17 @@ export default function POS() {
             </div>
           </div>
         </div>
+      )}
+
+      {shiftForm && (
+        <ShiftEndForm
+          date={date}
+          inventory={shiftForm.snapshot.inventory}
+          preparedBy={shiftForm.preparedBy}
+          endedAt={shiftForm.snapshot.endedAt}
+          carried={shiftForm.snapshot.carried}
+          onClose={() => setShiftForm(null)}
+        />
       )}
     </div>
   );

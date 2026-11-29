@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileText, CheckCircle, AlertTriangle } from 'lucide-react';
+import { FileText, CheckCircle, AlertTriangle, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import {
   getTodayDate,
@@ -10,6 +10,10 @@ import {
   computeDashboardStats,
   getRecommendations,
 } from '../lib/dailyService';
+import { getShiftSnapshot } from '../lib/shiftReport';
+import type { ShiftSnapshot } from '../lib/shiftReport';
+import ShiftEndForm from '../components/ShiftEndForm';
+import { useAuth } from '../lib/authContext';
 import type { DailyRecord } from '../types';
 
 export default function Report() {
@@ -17,6 +21,9 @@ export default function Report() {
   const [notes, setNotes] = useState('');
   const [closing, setClosing] = useState(false);
   const [message, setMessage] = useState('');
+  const [form, setForm] = useState<{ snapshot: ShiftSnapshot; preparedBy: string } | null>(null);
+  const { user } = useAuth();
+  const preparedBy = user?.email?.split('@')[0] ?? '';
   const date = getTodayDate();
 
   useEffect(() => {
@@ -35,13 +42,26 @@ export default function Report() {
     if (!confirm('Close the day? This will finalize the report.')) return;
     setClosing(true);
     try {
-      await closeDay(date, notes);
+      await closeDay(date, notes, preparedBy);
       setMessage('Day closed successfully!');
+      // Show the end-of-shift inventory form right away.
+      const snapshot = await getShiftSnapshot(date);
+      if (snapshot) setForm({ snapshot, preparedBy });
     } catch {
       setMessage('Error closing day.');
     } finally {
       setClosing(false);
     }
+  };
+
+  // Open the saved form (Beginning / Deliveries / Sales / Pullout / Ending / Actual Count).
+  // If the shift was not ended yet, show today's live sheet instead.
+  const openForm = async () => {
+    const saved = await getShiftSnapshot(date);
+    setForm({
+      snapshot: saved ?? { endedAt: Date.now(), endedBy: preparedBy, carried: 0, inventory: record?.inventory ?? {} },
+      preparedBy: saved?.endedBy || preparedBy,
+    });
   };
 
   if (!record) {
@@ -76,6 +96,14 @@ export default function Report() {
           {message}
         </div>
       )}
+
+      <button
+        onClick={openForm}
+        className="flex items-center gap-2 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold rounded-xl"
+      >
+        <ClipboardList className="w-4 h-4" />
+        View / Print Inventory Form
+      </button>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -193,6 +221,16 @@ export default function Report() {
             <p className="text-sm text-slate-400 mt-3 italic">"{record.notes}"</p>
           )}
         </div>
+      )}
+
+      {form && (
+        <ShiftEndForm
+          date={date}
+          inventory={form.snapshot.inventory}
+          preparedBy={form.preparedBy}
+          endedAt={form.snapshot.endedAt}
+          onClose={() => setForm(null)}
+        />
       )}
     </div>
   );

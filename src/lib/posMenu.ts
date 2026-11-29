@@ -130,37 +130,15 @@ const SOFTDRINK_EXTRAS: PosProduct[] = [
 const DRESSED = 'dressed-chicken';
 
 const STOCK_RULES: Record<string, Deduction[]> = {
-  // Chicken: every chicken dish (except Chicken Inasal) counts on its own row AND uses Dressed Chicken
-  // (whole = 1 dressed chicken, half = 1/2 dressed chicken)
-  'buttered-chicken-whole': [
-    { inventoryId: 'buttered-chicken-whole', qty: 1 },
-    { inventoryId: DRESSED, qty: 1 },
-  ],
-  'buttered-chicken-half': [
-    { inventoryId: 'buttered-chicken-half', qty: 1 },
-    { inventoryId: DRESSED, qty: 0.5 },
-  ],
-  'lutong-bahay-whole': [
-    { inventoryId: 'lutong-bahay', qty: 1 },
-    { inventoryId: DRESSED, qty: 1 },
-  ],
-  'lutong-bahay-half': [
-    { inventoryId: 'lutong-bahay', qty: 1 },
-    { inventoryId: DRESSED, qty: 0.5 },
-  ],
-  'fried-chicken-whole': [
-    { inventoryId: 'fried-chicken-whole', qty: 1 },
-    { inventoryId: DRESSED, qty: 1 },
-  ],
-  'fried-chicken-half': [
-    { inventoryId: 'fried-chicken-half', qty: 1 },
-    { inventoryId: DRESSED, qty: 0.5 },
-  ],
-
-  'chicken-adobo': [
-    { inventoryId: 'chicken-adobo', qty: 1 },
-    { inventoryId: DRESSED, qty: 1 },
-  ],
+  // Chicken: every chicken dish (except Chicken Inasal) takes stock ONLY from the
+  // Dressed Chicken row: whole = 1, half = 0.5. Their own rows on the sheet stay empty.
+  'buttered-chicken-whole': [{ inventoryId: DRESSED, qty: 1 }],
+  'buttered-chicken-half': [{ inventoryId: DRESSED, qty: 0.5 }],
+  'lutong-bahay-whole': [{ inventoryId: DRESSED, qty: 1 }],
+  'lutong-bahay-half': [{ inventoryId: DRESSED, qty: 0.5 }],
+  'fried-chicken-whole': [{ inventoryId: DRESSED, qty: 1 }],
+  'fried-chicken-half': [{ inventoryId: DRESSED, qty: 0.5 }],
+  'chicken-adobo': [{ inventoryId: DRESSED, qty: 1 }],
 
   // Pancit
   // 1 Sotanghon order uses 5 pcs of sotanghon stock
