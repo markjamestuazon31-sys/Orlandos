@@ -89,14 +89,15 @@ export async function carryToNextDay(date: string): Promise<number> {
   const today = await readInventory(date);
   const carried = carryOverBeginning(today);
   const ids = Object.keys(carried);
-  if (ids.length === 0) return 0;
 
   const next = dayAfter(date);
   const updates: Record<string, unknown> = {};
+  // The Inventory Folders page shows this day as "Shift ended".
+  updates[`daily/${date}/shiftEndedAt`] = Date.now();
   ids.forEach((id) => {
     updates[`daily/${next}/inventory/${id}/beginning`] = carried[id];
   });
-  updates[`daily/${next}/date`] = next;
+  if (ids.length > 0) updates[`daily/${next}/date`] = next;
   await update(ref(db), updates);
   return ids.length;
 }
@@ -163,4 +164,36 @@ export async function removeProduction(
   updates[`daily/${date}/production/${menuId}`] = null;
   if (rowId) updates[`daily/${date}/inventory/${rowId}/deliveries`] = increment(-qty);
   await update(ref(db), updates);
+}
+
+export interface InventoryDay {
+  date: string; // YYYY-MM-DD
+  items: number; // rows that have any number on the sheet
+  shiftEndedAt?: number;
+}
+
+/**
+ * Lists the days that have an inventory sheet, newest first, looking back `count`
+ * days from `fromDate` (inclusive). Used by the Inventory Folders page.
+ */
+export async function listInventoryDays(fromDate: string, count: number): Promise<InventoryDay[]> {
+  const dates = Array.from({ length: count }, (_, i) => dayBefore(fromDate, i));
+  const results = await Promise.all(
+    dates.map(async (date) => {
+      const [invSnap, endSnap] = await Promise.all([
+        get(ref(db, `daily/${date}/inventory`)),
+        get(ref(db, `daily/${date}/shiftEndedAt`)),
+      ]);
+      if (!invSnap.exists()) return null;
+      const map = invSnap.val() as InventoryMap;
+      const items = Object.values(map).filter((l) => l && Object.keys(l).length > 0).length;
+      if (items === 0) return null;
+      return {
+        date,
+        items,
+        shiftEndedAt: endSnap.exists() ? (endSnap.val() as number) : undefined,
+      } as InventoryDay;
+    })
+  );
+  return results.filter((r): r is InventoryDay => r !== null);
 }

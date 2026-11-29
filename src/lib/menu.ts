@@ -113,6 +113,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'cucumber-juice', name: 'Cucumber Juice', category: 'Drinks', price: 50 },
   { id: 'iced-tea-glass', name: 'Iced Tea (Glass)', category: 'Drinks', price: 50 },
   { id: 'iced-tea-pitcher', name: 'Iced Tea (Pitcher)', category: 'Drinks', price: 150 },
+  { id: 'cucumber-pitcher', name: 'Cucumber Juice (Pitcher)', category: 'Drinks', price: 150 },
   { id: 'pineapple', name: 'Pineapple', category: 'Drinks', price: 50 },
   { id: 'red-iced-tea', name: 'Red Iced Tea', category: 'Drinks', price: 50 },
   { id: 'coke-1.5', name: 'Coke / Royal / Sprite 1.5L', category: 'Drinks', price: 117 },

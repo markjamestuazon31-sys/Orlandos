@@ -83,6 +83,7 @@ export interface DailyRecord {
   notes?: string;
   closed: boolean;
   closedAt?: number;
+  shiftEndedAt?: number; // set when the cashier presses End Shift
   totalSalesAmount?: number;
   totalItemsSold?: number;
 }

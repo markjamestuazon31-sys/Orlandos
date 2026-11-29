@@ -92,6 +92,7 @@ const INVENTORY_LINK: Record<string, string> = {
   'cucumber-juice': 'cucumber-tea-glass',
   'iced-tea-glass': 'iced-tea-glass',
   'iced-tea-pitcher': 'iced-tea-pitcher',
+  'cucumber-pitcher': 'cucumber-tea-pitcher',
   // Beer
   'san-mig-light': 'san-mig-light',
   'san-mig-apple': 'san-mig-apple',
@@ -179,6 +180,9 @@ const STOCK_RULES: Record<string, Deduction[]> = {
   'beef-linaga-rice': [{ inventoryId: 'beef-nilaga', qty: 1 }], // Beef Nilaga w/ Rice -> Beef Nilaga
   'sinigang-pasayan': [{ inventoryId: 'garlic-shrimp', qty: 1 }], // Sinigang Pasayan -> Garlic Shrimp
   'pata-nilaga': [{ inventoryId: 'pork-nilaga', qty: 1 }], // Pata Nilaga -> Pork Nilaga
+
+  // P. Yangchow (rice) = 2 pcs of Spamsilog stock
+  'p-yangchow': [{ inventoryId: 'spamsilog', qty: 2 }],
 
   // Buckets: 1 bucket = 6 bottles taken from the bottle's row
   'san-mig-light-bucket': [{ inventoryId: 'san-mig-light', qty: 6 }],

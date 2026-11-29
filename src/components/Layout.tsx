@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Receipt,
   LogOut,
+  FolderOpen,
   Menu,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', adminOnly: true },
   { to: '/pos', icon: Receipt, label: 'POS / Cashier', adminOnly: false },
   { to: '/inventory', icon: ClipboardList, label: 'Inventory Sheet', adminOnly: false },
+  { to: '/inventory-history', icon: FolderOpen, label: 'Inventory Folders', adminOnly: true },
   { to: '/opening', icon: Package, label: 'Opening Stock', adminOnly: true },
   { to: '/production', icon: ChefHat, label: 'Production', adminOnly: true },
   { to: '/sales', icon: ShoppingCart, label: 'Sales', adminOnly: true },
@@ -32,7 +34,6 @@ export default function Layout() {
   const visibleItems = navItems.filter((item) => isAdmin || !item.adminOnly);
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const fullWidth = location.pathname.startsWith('/pos');
 
   // Phone / tablet: close the menu after choosing a page.
   useEffect(() => {
@@ -132,10 +133,8 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      {/* overflow-x-clip (not hidden): "hidden" turns <main> into a scroll container and silently breaks position: sticky inside it */}
-      <main className="flex-1 min-w-0 overflow-x-clip">
-        {/* POS uses the full width (menu + cart); other pages stay in a centered column */}
-        <div className={`p-3 sm:p-5 xl:p-6 ${fullWidth ? '' : 'max-w-6xl mx-auto xl:p-8'}`}>
+      <main className="flex-1 min-w-0 overflow-x-hidden">
+        <div className="p-3 sm:p-5 xl:p-8 max-w-6xl mx-auto">
           <Outlet />
         </div>
       </main>

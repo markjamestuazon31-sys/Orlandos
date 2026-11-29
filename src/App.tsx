@@ -10,6 +10,7 @@ import Sales from './pages/Sales';
 import Staff from './pages/Staff';
 import Report from './pages/Report';
 import InventorySheet from './pages/InventorySheet';
+import InventoryHistory from './pages/InventoryHistory';
 import POS from './pages/POS';
 import { useAuth } from './lib/authContext';
 
@@ -36,6 +37,8 @@ export default function App() {
 
               {/* admin only */}
               <Route element={<RequireAdmin />}>
+                <Route path="inventory-history" element={<InventoryHistory />} />
+                <Route path="inventory-history/:date" element={<InventoryHistory />} />
                 <Route path="opening" element={<OpeningStock />} />
                 <Route path="production" element={<Production />} />
                 <Route path="sales" element={<Sales />} />
