@@ -252,7 +252,7 @@ export default function POS() {
   const quickCash = [100, 200, 500, 1000];
 
   return (
-    <div className="space-y-5 pb-24 lg:pb-0">
+    <div className="space-y-5">
       {/* print only the receipt */}
       <style>{`@media print {
         body * { visibility: hidden !important; }
@@ -332,23 +332,8 @@ export default function POS() {
         </div>
       )}
 
-      {/* Phone / tablet: floating bar that jumps to the order panel */}
-      {view === 'register' && cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-slate-900/95 border-t border-slate-700/60 backdrop-blur-sm">
-          <button
-            onClick={() =>
-              document.getElementById('pos-cart')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
-            className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-orange-500 active:bg-orange-600 text-white font-bold"
-          >
-            <span>View order ({cart.reduce((n, l) => n + l.qty, 0)} items)</span>
-            <span>{peso(total)}</span>
-          </button>
-        </div>
-      )}
-
       {view === 'register' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-5 items-start">
           {/* ---------------- MENU ---------------- */}
           <div className="space-y-4">
             <div className="relative">
@@ -362,12 +347,12 @@ export default function POS() {
               />
             </div>
 
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+            <div className="flex flex-wrap gap-2">
               {['All', ...CATEGORIES].map((c) => (
                 <button
                   key={c}
                   onClick={() => setCategory(c)}
-                  className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold border ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
                     category === c
                       ? 'bg-orange-500 border-orange-500 text-white'
                       : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-orange-500/50'
@@ -378,7 +363,7 @@ export default function POS() {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
               {products.map((p) => {
                 const inCart = qtyInCart[p.id] ?? 0;
                 return (
@@ -412,7 +397,7 @@ export default function POS() {
           </div>
 
           {/* ---------------- CURRENT ORDER ---------------- */}
-          <div id="pos-cart" className="rounded-2xl border border-slate-700/60 bg-slate-800/50 p-4 space-y-4 scroll-mt-20 lg:sticky lg:top-4">
+          <div className="rounded-2xl border border-slate-700/60 bg-slate-800/50 p-4 space-y-4 lg:sticky lg:top-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-white">Current Order</h3>
               {cart.length > 0 && (
