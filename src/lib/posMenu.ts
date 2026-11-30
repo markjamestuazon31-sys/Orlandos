@@ -306,3 +306,8 @@ export function stockRowFor(menuId: string): string | undefined {
   if (menuId in STOCK_ROW_OVERRIDE) return STOCK_ROW_OVERRIDE[menuId] ?? undefined;
   return INVENTORY_LINK[menuId];
 }
+
+/** Finds any product by id - also the size items (e.g. pampano-reg) that are grouped on the POS screen. */
+export function findPosProduct(id: string): PosProduct | undefined {
+  return BASE_PRODUCTS.find((p) => p.id === id);
+}

@@ -11,17 +11,30 @@ import {
   Smartphone,
   X,
   LogOut,
+  Save,
+  Utensils,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ensureDailyRecord, getTodayDate, subscribeToDaily } from '../lib/dailyService';
 import { CATEGORIES } from '../lib/menu';
-import { POS_PRODUCTS } from '../lib/posMenu';
+import { POS_PRODUCTS, findPosProduct } from '../lib/posMenu';
 import type { PosProduct } from '../lib/posMenu';
 import { checkout, computeDiscount, voidOrder } from '../lib/posService';
 import type { DiscountMode } from '../lib/posService';
 import type { Order, OrderType, PaymentMethod } from '../types';
 import { useAuth } from '../lib/authContext';
-import { carryToNextDay } from '../lib/inventoryService';
+import { endShift } from '../lib/shiftReport';
+import type { ShiftSnapshot } from '../lib/shiftReport';
+import ShiftEndForm from '../components/ShiftEndForm';
+import {
+  deleteOpenTable,
+  mergeLines,
+  openTableTotal,
+  saveOpenTable,
+  subscribeToOpenTables,
+  tableKey,
+} from '../lib/openTablesService';
+import type { OpenTable, SavedLine } from '../lib/openTablesService';
 
 interface CartLine {
   key: string;
@@ -45,7 +58,7 @@ export default function POS() {
   const date = getTodayDate();
   const { user } = useAuth();
 
-  const [view, setView] = useState<'register' | 'orders'>('register');
+  const [view, setView] = useState<'register' | 'tables' | 'orders'>('register');
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -71,6 +84,13 @@ export default function POS() {
   const [busy, setBusy] = useState(false);
   const [sizePick, setSizePick] = useState<PosProduct | null>(null); // product waiting for a size
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [openTables, setOpenTables] = useState<OpenTable[]>([]);
+  const [activeTableId, setActiveTableId] = useState<string | null>(null); // open table loaded into the cart
+  const [shiftForm, setShiftForm] = useState<ShiftSnapshot | null>(null);
+
+  // Live list of OPEN TABLES (saved, not paid yet) - same on every device
+  useEffect(() => subscribeToOpenTables(setOpenTables), []);
 
   // Live list of today's orders
   useEffect(() => {
@@ -167,6 +187,7 @@ export default function POS() {
     setTendered('');
     setPayment('Cash');
     setOrderType('Dine-in');
+    setActiveTableId(null);
     setError('');
   };
 
@@ -202,6 +223,7 @@ export default function POS() {
         tendered: payment === 'Cash' ? tenderedNum : undefined,
       });
       setReceipt(order);
+      if (activeTableId) await deleteOpenTable(activeTableId).catch(() => undefined);
       resetOrder();
     } catch {
       setError('Could not save the order. Check your connection and try again.');
@@ -219,15 +241,117 @@ export default function POS() {
     }
   };
 
-  // ---------- end shift: today's closing stock -> tomorrow's Beginning ----------
+  // ---------- open tables: SAVE the order without paying (stock is taken when it is charged) ----------
+  const flash = (text: string) => {
+    setNotice(text);
+    setTimeout(() => setNotice(''), 3000);
+  };
+
+  const handleSaveTable = async () => {
+    setError('');
+    if (cart.length === 0) return;
+    const label = table.trim();
+    if (!label) {
+      setError('Enter the table no. first, then press Save Table.');
+      return;
+    }
+    if (!cashier.trim()) {
+      setError('Enter the cashier name first.');
+      return;
+    }
+    const id = tableKey(label);
+    if (!id) {
+      setError('Table no. has no usable characters.');
+      return;
+    }
+    const lines: SavedLine[] = cart.map((l) => {
+      const base = findPosProduct(l.product.id);
+      const line: SavedLine = {
+        key: l.key,
+        productId: l.product.id,
+        qty: l.qty,
+        unitPrice: l.unitPrice,
+      };
+      if (base && base.name !== l.product.name) line.name = l.product.name;
+      return line;
+    });
+    const existing = openTables.find((t) => t.id === id);
+    const now = Date.now();
+    // Editing a loaded table replaces it; typing a table that is already open adds to it.
+    const finalLines = existing && activeTableId !== id ? mergeLines(existing.lines, lines) : lines;
+    const record: OpenTable = {
+      id,
+      table: label,
+      orderType,
+      cashier: cashier.trim(),
+      lines: finalLines,
+      discountMode,
+      customDiscount: Number(customDiscount) || 0,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    setBusy(true);
+    try {
+      await saveOpenTable(record);
+      // table was renamed while editing -> remove the old one
+      if (activeTableId && activeTableId !== id) await deleteOpenTable(activeTableId);
+      resetOrder();
+      flash(`Table ${label} saved. Find it in Open Tables.`);
+    } catch {
+      setError('Could not save the table. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLoadTable = (t: OpenTable) => {
+    if (cart.length > 0 && !confirm('Replace the current order with this table?')) return;
+    const loaded: CartLine[] = [];
+    t.lines.forEach((l) => {
+      const base = findPosProduct(l.productId);
+      if (!base) return;
+      loaded.push({
+        key: l.key,
+        product: l.name ? { ...base, name: l.name } : base,
+        qty: l.qty,
+        unitPrice: l.unitPrice,
+      });
+    });
+    setCart(loaded);
+    setTable(t.table);
+    setOrderType(t.orderType);
+    setDiscountMode(t.discountMode ?? 'none');
+    setCustomDiscount(t.customDiscount ? String(t.customDiscount) : '');
+    setTendered('');
+    setPayment('Cash');
+    setActiveTableId(t.id);
+    setError('');
+    setView('register');
+  };
+
+  const handleDeleteTable = async (t: OpenTable) => {
+    if (!confirm(`Delete open table ${t.table}? The saved order will be lost.`)) return;
+    try {
+      await deleteOpenTable(t.id);
+      if (activeTableId === t.id) resetOrder();
+    } catch {
+      setError('Could not delete the table. Try again.');
+    }
+  };
+
+  // ---------- end shift: saves the inventory form + today's closing stock -> tomorrow's Beginning ----------
   const [ending, setEnding] = useState(false);
   const handleEndShift = async () => {
-    if (!confirm("End shift? Today's Ending stock (or Actual Count if entered) will become tomorrow's Beginning.")) return;
+    const warn =
+      openTables.length > 0
+        ? `${openTables.length} open table(s) are not paid yet. End the shift anyway?`
+        : "End shift? Today's Ending stock (or Actual Count if entered) will become tomorrow's Beginning.";
+    if (!confirm(warn)) return;
     setEnding(true);
     setError('');
     try {
-      const n = await carryToNextDay(date);
-      alert(n > 0 ? `Shift ended. ${n} items carried to tomorrow's Beginning.` : 'Shift ended. Nothing to carry over yet.');
+      const snapshot = await endShift(date, cashier.trim() || user?.email?.split('@')[0] || '');
+      setShiftForm(snapshot);
     } catch {
       setError('Could not end the shift. Check your connection and try again.');
     } finally {
@@ -275,7 +399,7 @@ export default function POS() {
           {ending ? 'Ending...' : 'End Shift'}
         </button>
         <div className="flex rounded-xl overflow-hidden border border-slate-700">
-          {(['register', 'orders'] as const).map((v) => (
+          {(['register', 'tables', 'orders'] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -283,7 +407,11 @@ export default function POS() {
                 view === v ? 'bg-orange-500 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              {v === 'register' ? 'Register' : `Today's Orders (${daySummary.count})`}
+              {v === 'register'
+                ? 'Register'
+                : v === 'tables'
+                ? `Open Tables (${openTables.length})`
+                : `Today's Orders (${daySummary.count})`}
             </button>
           ))}
         </div>
@@ -294,6 +422,23 @@ export default function POS() {
         <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-2">
           {error}
         </p>
+      )}
+
+      {notice && (
+        <p className="text-sm text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2">
+          {notice}
+        </p>
+      )}
+
+      {shiftForm && (
+        <ShiftEndForm
+          date={date}
+          inventory={shiftForm.inventory}
+          preparedBy={shiftForm.endedBy}
+          endedAt={shiftForm.endedAt}
+          carried={shiftForm.carried}
+          onClose={() => setShiftForm(null)}
+        />
       )}
 
       {/* Size chooser (e.g. Pampano) */}
@@ -332,7 +477,66 @@ export default function POS() {
         </div>
       )}
 
-      {view === 'register' ? (
+      {view === 'tables' ? (
+        /* ---------------- OPEN TABLES ---------------- */
+        <div className="space-y-3">
+          {openTables.length === 0 && (
+            <p className="text-center text-slate-500 py-10">
+              No open tables. In Register, type the table no. and press Save Table.
+            </p>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {openTables.map((t) => {
+              const sub = openTableTotal(t);
+              const disc = computeDiscount(sub, t.discountMode ?? 'none', t.customDiscount ?? 0);
+              return (
+                <div
+                  key={t.id}
+                  className="rounded-2xl border border-slate-700/60 bg-slate-800/50 p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-lg font-bold text-white flex items-center gap-2">
+                        <Utensils className="w-5 h-5 text-orange-400" />
+                        Table {t.table}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {t.orderType} · {t.cashier} · saved {format(t.updatedAt, 'h:mm a')}
+                      </p>
+                    </div>
+                    <p className="text-lg font-bold text-orange-400">{peso(Math.round((sub - disc) * 100) / 100)}</p>
+                  </div>
+                  <ul className="text-sm text-slate-300 space-y-0.5">
+                    {t.lines.map((l) => (
+                      <li key={l.key} className="flex justify-between gap-2">
+                        <span className="truncate">
+                          {l.qty} × {l.name ?? findPosProduct(l.productId)?.name ?? l.productId}
+                        </span>
+                        <span className="text-slate-500">{peso(l.qty * l.unitPrice)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleLoadTable(t)}
+                      className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-sm font-bold text-white"
+                    >
+                      Add items / Charge
+                    </button>
+                    <button
+                      onClick={() => handleDeleteTable(t)}
+                      className="px-3 rounded-xl bg-slate-700 hover:bg-red-500/30 hover:text-red-300 text-slate-300"
+                      aria-label="Delete table"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : view === 'register' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-5 items-start">
           {/* ---------------- MENU ---------------- */}
           <div className="space-y-4">
@@ -409,6 +613,12 @@ export default function POS() {
                 </button>
               )}
             </div>
+
+            {activeTableId && (
+              <p className="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+                Editing open table {table || activeTableId}. Press Save Table to keep it, or Charge to pay it.
+              </p>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -579,13 +789,23 @@ export default function POS() {
                   </div>
                 )}
 
-                <button
-                  onClick={handlePay}
-                  disabled={busy}
-                  className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold"
-                >
-                  {busy ? 'Saving...' : `Charge ${peso(total)}`}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSaveTable}
+                    disabled={busy}
+                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-sm font-bold"
+                  >
+                    <Save className="w-4 h-4" />
+                    Save Table
+                  </button>
+                  <button
+                    onClick={handlePay}
+                    disabled={busy}
+                    className="flex-1 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold"
+                  >
+                    {busy ? 'Saving...' : `Charge ${peso(total)}`}
+                  </button>
+                </div>
               </>
             )}
           </div>

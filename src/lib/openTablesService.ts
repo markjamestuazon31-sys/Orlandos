@@ -13,6 +13,7 @@ export interface SavedLine {
   productId: string;
   qty: number;
   unitPrice: number;
+  name?: string; // only when the line name differs from the menu name, e.g. "Grilled Tuna Belly (350g)"
 }
 
 export interface OpenTable {
