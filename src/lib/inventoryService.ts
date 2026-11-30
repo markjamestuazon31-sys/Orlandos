@@ -94,12 +94,26 @@ export async function carryToNextDay(date: string): Promise<number> {
   const updates: Record<string, unknown> = {};
   // The Inventory Folders page shows this day as "Shift ended".
   updates[`daily/${date}/shiftEndedAt`] = Date.now();
-  ids.forEach((id) => {
-    updates[`daily/${next}/inventory/${id}/beginning`] = carried[id];
-  });
-  if (ids.length > 0) updates[`daily/${next}/date`] = next;
+
+  // If the next shift was already verified (and maybe already selling), never overwrite it.
+  const verifiedSnap = await get(ref(db, `daily/${next}/openingVerified`));
+  const alreadyVerified = verifiedSnap.exists() && verifiedSnap.val() === true;
+
+  if (!alreadyVerified) {
+    ids.forEach((id) => {
+      updates[`daily/${next}/inventory/${id}/beginning`] = carried[id];
+      updates[`daily/${next}/inventory/${id}/carried`] = carried[id];
+    });
+    if (ids.length > 0) {
+      updates[`daily/${next}/date`] = next;
+      // New record: the opening stock must be checked before the first sale.
+      updates[`daily/${next}/openingVerified`] = false;
+      updates[`daily/${next}/openingVerifiedBy`] = null;
+      updates[`daily/${next}/openingVerifiedAt`] = null;
+    }
+  }
   await update(ref(db), updates);
-  return ids.length;
+  return alreadyVerified ? 0 : ids.length;
 }
 
 /**
@@ -118,12 +132,61 @@ export async function ensureBeginning(date: string): Promise<number> {
     const updates: Record<string, unknown> = {};
     Object.keys(carried).forEach((id) => {
       updates[`daily/${date}/inventory/${id}/beginning`] = carried[id];
+      updates[`daily/${date}/inventory/${id}/carried`] = carried[id];
     });
-    if (Object.keys(updates).length === 0) return 0;
+    const rows = Object.keys(updates).length / 2;
+    if (rows === 0) return 0;
+    updates[`daily/${date}/openingVerified`] = false;
     await update(ref(db), updates);
-    return Object.keys(updates).length;
+    return rows;
   }
   return 0;
+}
+
+/** True when Beginning was carried over from the last shift and nobody has checked it yet. */
+export async function needsOpeningCheck(date: string): Promise<boolean> {
+  const snap = await get(ref(db, `daily/${date}/openingVerified`));
+  return snap.exists() && snap.val() === false;
+}
+
+export class OpeningNotVerifiedError extends Error {
+  constructor() {
+    super('Verify the opening stock first (Opening Stock page) before making sales.');
+    this.name = 'OpeningNotVerifiedError';
+  }
+}
+
+/** Used by the manual "copy yesterday" button: carried numbers must be checked again. */
+export async function flagOpeningUnverified(date: string): Promise<void> {
+  await update(ref(db), {
+    [`daily/${date}/openingVerified`]: false,
+    [`daily/${date}/openingVerifiedBy`]: null,
+    [`daily/${date}/openingVerifiedAt`]: null,
+  });
+}
+
+/** How many rows differ between what was carried over and what was counted. */
+export function openingDifferences(map: InventoryMap): number {
+  return Object.values(map).filter(
+    (l) => l && l.carried !== undefined && (l.beginning ?? 0) !== l.carried
+  ).length;
+}
+
+/**
+ * VERIFY OPENING STOCK: the person counted the shelf and confirms the Beginning numbers
+ * (changed where the count was different). Unlocks the POS for this shift.
+ */
+export async function verifyOpening(date: string, map: InventoryMap, by: string): Promise<void> {
+  const updates: Record<string, unknown> = {};
+  Object.keys(INVENTORY_ITEM_BY_ID).forEach((id) => {
+    const v = map[id]?.beginning;
+    updates[`daily/${date}/inventory/${id}/beginning`] =
+      typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  });
+  updates[`daily/${date}/openingVerified`] = true;
+  updates[`daily/${date}/openingVerifiedBy`] = by || '';
+  updates[`daily/${date}/openingVerifiedAt`] = Date.now();
+  await update(ref(db), updates);
 }
 
 /** Opening Stock page: write every Beginning cell in one atomic update. */

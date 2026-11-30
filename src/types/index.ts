@@ -32,6 +32,7 @@ export interface StaffMember {
 
 export interface InventoryLine {
   beginning?: number;
+  carried?: number; // what the last shift left behind (kept so the opening check can show differences)
   deliveries?: number;
   sales?: number;
   pullout?: number;
@@ -86,6 +87,9 @@ export interface DailyRecord {
   closed: boolean;
   closedAt?: number;
   shiftEndedAt?: number; // set when the cashier presses End Shift
+  openingVerified?: boolean; // false = Beginning was carried over and still has to be checked against the shelf
+  openingVerifiedBy?: string;
+  openingVerifiedAt?: number;
   totalSalesAmount?: number;
   totalItemsSold?: number;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Save, Package, Search, RefreshCw } from 'lucide-react';
+import { Save, Package, Search, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import ItemSelector from '../components/ItemSelector';
 import { MENU_ITEMS } from '../lib/menu';
 import {
@@ -11,13 +11,24 @@ import {
 import { INVENTORY_SECTIONS, INVENTORY_ITEM_BY_ID } from '../lib/inventoryItems';
 import type { InventoryItem } from '../lib/inventoryItems';
 import { stockRowFor } from '../lib/posMenu';
-import { ensureBeginning, saveBeginnings, saveInventoryField } from '../lib/inventoryService';
+import {
+  ensureBeginning,
+  saveBeginnings,
+  saveInventoryField,
+  verifyOpening,
+  openingDifferences,
+} from '../lib/inventoryService';
+import { useAuth } from '../lib/authContext';
 import type { InventoryMap, MenuItem, StockEntry } from '../types';
 
 // Same rows, same order as the Inventory Sheet (and the paper form).
 // Whatever is typed here is the BEGINNING column of today's Inventory Sheet.
 export default function OpeningStock() {
   const date = getTodayDate();
+  const { user } = useAuth();
+  const verifier = user?.email?.split('@')[0] ?? '';
+  const [verified, setVerified] = useState<boolean | undefined>(undefined);
+  const [verifiedBy, setVerifiedBy] = useState('');
   const [inv, setInv] = useState<InventoryMap>({});
   const [legacy, setLegacy] = useState<StockEntry>({}); // items that have no row on the sheet
   const [search, setSearch] = useState('');
@@ -38,6 +49,8 @@ export default function OpeningStock() {
         if (cancelled) return;
         setInv(rec?.inventory ?? {});
         setLegacy(rec?.openingStock ?? {});
+        setVerified(rec?.openingVerified);
+        setVerifiedBy(rec?.openingVerifiedBy ?? '');
       } catch {
         if (!cancelled) setMessage('Error loading. Check Firebase connection.');
       } finally {
@@ -82,6 +95,30 @@ export default function OpeningStock() {
       setSaving(false);
     }
   };
+
+  // VERIFY: the person counted the shelf; what is typed in Beginning is the confirmed opening stock.
+  const handleVerify = async () => {
+    const diff = openingDifferences(inv);
+    const text =
+      diff > 0
+        ? `${diff} item(s) are different from what the last shift left. Confirm that the Beginning numbers match the shelf and start the shift?`
+        : 'Confirm that the Beginning numbers match what is on the shelf and start the shift?';
+    if (!confirm(text)) return;
+    setSaving(true);
+    try {
+      await verifyOpening(date, inv, verifier);
+      await saveOpeningStock(date, legacy);
+      setVerified(true);
+      setVerifiedBy(verifier);
+      flash('Opening stock verified. The POS is ready for sales.');
+    } catch {
+      setMessage('Error saving. Check Firebase connection.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const differences = openingDifferences(inv);
 
   // "Add Items": adds to the Beginning of the matching sheet row.
   // Menu items with no row on the sheet (vegetables, rice...) stay in the old list.
@@ -165,6 +202,33 @@ export default function OpeningStock() {
         </div>
       )}
 
+      {!loading && verified === false && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+          <p className="flex items-start gap-2 text-sm text-amber-300">
+            <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+            <span>
+              New shift. The numbers below were carried over from the last shift&apos;s closing stock. Count the shelf,
+              fix any row that is different, then verify. Sales stay locked until you do.
+              {differences > 0 && <strong className="text-white"> {differences} row(s) changed so far.</strong>}
+            </span>
+          </p>
+          <button
+            onClick={handleVerify}
+            disabled={saving}
+            className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-xl disabled:opacity-50"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            {saving ? 'Verifying...' : 'Verify opening stock & start shift'}
+          </button>
+        </div>
+      )}
+      {!loading && verified === true && (
+        <p className="flex items-center gap-2 text-sm text-emerald-400">
+          <ShieldCheck className="w-4 h-4" />
+          Opening stock verified{verifiedBy ? ` by ${verifiedBy}` : ''}.
+        </p>
+      )}
+
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
         <input
@@ -193,8 +257,13 @@ export default function OpeningStock() {
                     <th className="px-4 py-2 text-left text-xs font-bold uppercase tracking-wide text-orange-400">
                       {section.title}
                     </th>
+                    {verified === false && (
+                      <th className="px-2 py-2 text-xs font-semibold text-slate-400 text-right w-28">
+                        Last shift
+                      </th>
+                    )}
                     <th className="px-2 py-2 text-xs font-semibold text-slate-400 text-right w-32">
-                      Beginning
+                      {verified === false ? 'Counted' : 'Beginning'}
                     </th>
                   </tr>
                 </thead>
@@ -210,6 +279,11 @@ export default function OpeningStock() {
                         >
                           {item.name}
                         </td>
+                        {verified === false && (
+                          <td className="px-2 py-1 text-right text-slate-400">
+                            {inv[item.id]?.carried ?? ''}
+                          </td>
+                        )}
                         <td className="px-2 py-1 text-right">
                           <input
                             type="number"
@@ -217,7 +291,12 @@ export default function OpeningStock() {
                             value={inv[item.id]?.beginning ?? ''}
                             onChange={(e) => setBeginning(item.id, e.target.value)}
                             onBlur={() => persist(item.id)}
-                            className="w-24 px-2 py-1 bg-slate-900 border border-slate-700 rounded-md text-right text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                            className={`w-24 px-2 py-1 bg-slate-900 border rounded-md text-right text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50 ${
+                              inv[item.id]?.carried !== undefined &&
+                              (inv[item.id]?.beginning ?? 0) !== inv[item.id]?.carried
+                                ? 'border-amber-500'
+                                : 'border-slate-700'
+                            }`}
                           />
                         </td>
                       </tr>

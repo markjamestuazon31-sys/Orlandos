@@ -22,7 +22,7 @@ import {
   remainingFromInventory,
   subscribeToDaily,
 } from '../lib/dailyService';
-import { LOW_STOCK_LIMIT } from '../lib/inventoryService';
+import { LOW_STOCK_LIMIT, OpeningNotVerifiedError } from '../lib/inventoryService';
 import { CATEGORIES } from '../lib/menu';
 import { POS_PRODUCTS, findPosProduct } from '../lib/posMenu';
 import type { PosProduct } from '../lib/posMenu';
@@ -255,8 +255,12 @@ export default function POS() {
       setReceipt(order);
       if (activeTableId) await deleteOpenTable(activeTableId).catch(() => undefined);
       resetOrder();
-    } catch {
-      setError('Could not save the order. Check your connection and try again.');
+    } catch (err) {
+      setError(
+        err instanceof OpeningNotVerifiedError
+          ? err.message
+          : 'Could not save the order. Check your connection and try again.'
+      );
     } finally {
       setBusy(false);
     }
@@ -379,7 +383,7 @@ export default function POS() {
     const warn =
       openTables.length > 0
         ? `${openTables.length} open table(s) are not paid yet. End the shift anyway?`
-        : "End shift? Today's Ending stock (or Actual Count if entered) will become tomorrow's Beginning.";
+        : "End shift? Today's Actual Count (or Ending if not counted) becomes the next shift's Beginning, and it must be verified before the next sale.";
     if (!confirm(warn)) return;
     setEnding(true);
     setError('');

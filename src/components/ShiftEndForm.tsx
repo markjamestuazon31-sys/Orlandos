@@ -51,7 +51,7 @@ export default function ShiftEndForm({ date, inventory, preparedBy, endedAt, car
             <p className="font-semibold text-emerald-400">Shift ended</p>
             <p className="text-xs text-slate-400">
               {carried !== undefined
-                ? `${carried} items carried to tomorrow's Beginning.`
+                ? `${carried} items carried to the next shift's Beginning (to be verified before the first sale).`
                 : 'End-of-shift inventory form.'}
             </p>
           </div>

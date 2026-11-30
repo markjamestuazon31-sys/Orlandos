@@ -2,7 +2,7 @@ import { ref, push, update, runTransaction, increment } from 'firebase/database'
 import { db } from './firebase';
 import type { Order, OrderLine, OrderType, PaymentMethod, SaleEntry } from '../types';
 import type { PosProduct } from './posMenu';
-import { ensureBeginning } from './inventoryService';
+import { ensureBeginning, needsOpeningCheck, OpeningNotVerifiedError } from './inventoryService';
 
 export type DiscountMode = 'none' | 'senior' | 'custom';
 
@@ -91,6 +91,9 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
   } catch {
     // never block a sale because of the carry-over
   }
+
+  // New shift: the carried-over opening stock has to be checked against the shelf first.
+  if (await needsOpeningCheck(date)) throw new OpeningNotVerifiedError();
 
   const counter = await runTransaction(
     ref(db, `daily/${date}/orderCount`),
