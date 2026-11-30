@@ -69,7 +69,7 @@ export const MENU_ITEMS: MenuItem[] = [
   // CHICKEN
   { id: 'chicken-inasal', name: 'Chicken Inasal', category: 'Chicken', price: 120 },
   { id: 'buttered-chicken-half', name: 'Buttered Chicken (Half)', category: 'Chicken', price: 240 },
-  { id: 'buttered-chicken-whole', name: 'Buttered Chicken (Whole)', category: 'Chicken', price: 400 },
+  { id: 'buttered-chicken-whole', name: 'Buttered Chicken (Whole)', category: 'Chicken', price: 410 },
   { id: 'lutong-bahay-half', name: 'Lutong Bahay (Half)', category: 'Chicken', price: 235 },
   { id: 'lutong-bahay-whole', name: 'Lutong Bahay (Whole)', category: 'Chicken', price: 400 },
   { id: 'fried-chicken-half', name: 'Fried Chicken (Half)', category: 'Chicken', price: 235 },

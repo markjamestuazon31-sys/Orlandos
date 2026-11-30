@@ -11,6 +11,7 @@ import {
   getRecommendations,
 } from '../lib/dailyService';
 import { getShiftSnapshot } from '../lib/shiftReport';
+import { LOW_STOCK_LIMIT } from '../lib/inventoryService';
 import type { ShiftSnapshot } from '../lib/shiftReport';
 import ShiftEndForm from '../components/ShiftEndForm';
 import { useAuth } from '../lib/authContext';
@@ -141,7 +142,7 @@ export default function Report() {
             {remaining
               .filter((r) => r.qty !== 0)
               .map(({ id, name, qty }) => {
-                const isLow = qty <= 5 && qty >= 0;
+                const isLow = qty < LOW_STOCK_LIMIT;
                 return (
                   <div
                     key={id}

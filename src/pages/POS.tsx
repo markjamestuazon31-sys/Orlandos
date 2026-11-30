@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Receipt,
   Search,
@@ -13,13 +13,20 @@ import {
   LogOut,
   Save,
   Utensils,
+  AlertTriangle,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { ensureDailyRecord, getTodayDate, subscribeToDaily } from '../lib/dailyService';
+import {
+  ensureDailyRecord,
+  getTodayDate,
+  remainingFromInventory,
+  subscribeToDaily,
+} from '../lib/dailyService';
+import { LOW_STOCK_LIMIT } from '../lib/inventoryService';
 import { CATEGORIES } from '../lib/menu';
 import { POS_PRODUCTS, findPosProduct } from '../lib/posMenu';
 import type { PosProduct } from '../lib/posMenu';
-import { checkout, computeDiscount, voidOrder } from '../lib/posService';
+import { checkout, computeDiscount, seniorCounts, voidOrder } from '../lib/posService';
 import type { DiscountMode } from '../lib/posService';
 import type { Order, OrderType, PaymentMethod } from '../types';
 import { useAuth } from '../lib/authContext';
@@ -76,6 +83,8 @@ export default function POS() {
   const [table, setTable] = useState('');
   const [discountMode, setDiscountMode] = useState<DiscountMode>('none');
   const [customDiscount, setCustomDiscount] = useState('');
+  const [guests, setGuests] = useState('1'); // Senior/PWD: total customers sharing the bill
+  const [seniors, setSeniors] = useState('1'); // Senior/PWD: how many are seniors
   const [payment, setPayment] = useState<PaymentMethod>('Cash');
   const [tendered, setTendered] = useState('');
 
@@ -88,6 +97,9 @@ export default function POS() {
   const [openTables, setOpenTables] = useState<OpenTable[]>([]);
   const [activeTableId, setActiveTableId] = useState<string | null>(null); // open table loaded into the cart
   const [shiftForm, setShiftForm] = useState<ShiftSnapshot | null>(null);
+  const [lowStock, setLowStock] = useState<{ id: string; name: string; qty: number }[]>([]);
+  const [lowPopup, setLowPopup] = useState<{ name: string; qty: number }[]>([]); // items that just dropped below the limit
+  const knownLow = useRef<Set<string> | null>(null); // null = first load, don't pop up for what was already low
 
   // Live list of OPEN TABLES (saved, not paid yet) - same on every device
   useEffect(() => subscribeToOpenTables(setOpenTables), []);
@@ -100,6 +112,18 @@ export default function POS() {
       unsub = subscribeToDaily(date, (rec) => {
         const list = rec?.orders ? Object.values(rec.orders) : [];
         setOrders(list.sort((a, b) => b.number - a.number));
+
+        // Low Stock Alert: every sheet row whose Ending is below the limit
+        const low = remainingFromInventory(rec)
+          .filter((r) => r.qty < LOW_STOCK_LIMIT)
+          .sort((a, b) => a.qty - b.qty);
+        setLowStock(low);
+        const ids = new Set(low.map((r) => r.id));
+        if (knownLow.current) {
+          const fresh = low.filter((r) => !knownLow.current!.has(r.id));
+          if (fresh.length > 0) setLowPopup(fresh.map((r) => ({ name: r.name, qty: r.qty })));
+        }
+        knownLow.current = ids;
       });
     })();
     return () => unsub();
@@ -184,6 +208,8 @@ export default function POS() {
     setTable('');
     setDiscountMode('none');
     setCustomDiscount('');
+    setGuests('1');
+    setSeniors('1');
     setTendered('');
     setPayment('Cash');
     setOrderType('Dine-in');
@@ -193,7 +219,9 @@ export default function POS() {
 
   // ---------- totals ----------
   const subtotal = cart.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
-  const discount = computeDiscount(subtotal, discountMode, Number(customDiscount) || 0);
+  const sc = seniorCounts(Number(guests), Number(seniors));
+  const seniorShare = Math.round(((subtotal * sc.seniors) / sc.guests) * 100) / 100;
+  const discount = computeDiscount(subtotal, discountMode, Number(customDiscount) || 0, sc.guests, sc.seniors);
   const total = Math.round((subtotal - discount) * 100) / 100;
   const tenderedNum = Number(tendered) || 0;
   const change = Math.round((tenderedNum - total) * 100) / 100;
@@ -219,6 +247,8 @@ export default function POS() {
         lines: cart.map((l) => ({ product: l.product, quantity: l.qty, unitPrice: l.unitPrice })),
         discountMode,
         customDiscount: Number(customDiscount) || 0,
+        guests: sc.guests,
+        seniors: sc.seniors,
         payment,
         tendered: payment === 'Cash' ? tenderedNum : undefined,
       });
@@ -287,6 +317,8 @@ export default function POS() {
       lines: finalLines,
       discountMode,
       customDiscount: Number(customDiscount) || 0,
+      guestCount: sc.guests,
+      seniorCount: sc.seniors,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -322,6 +354,8 @@ export default function POS() {
     setOrderType(t.orderType);
     setDiscountMode(t.discountMode ?? 'none');
     setCustomDiscount(t.customDiscount ? String(t.customDiscount) : '');
+    setGuests(String(t.guestCount ?? 1));
+    setSeniors(String(t.seniorCount ?? 1));
     setTendered('');
     setPayment('Cash');
     setActiveTableId(t.id);
@@ -424,6 +458,48 @@ export default function POS() {
         </p>
       )}
 
+      {lowPopup.length > 0 && (
+        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] rounded-2xl border border-red-500/50 bg-red-950/95 p-4 shadow-2xl">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-6 h-6 text-red-400 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-red-300">Low Stock Alert</p>
+              <ul className="mt-1 text-sm text-red-100 space-y-0.5">
+                {lowPopup.map((i) => (
+                  <li key={i.name}>
+                    {i.name}: {i.qty <= 0 ? 'OUT OF STOCK' : `${i.qty} left`}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <button
+              onClick={() => setLowPopup([])}
+              aria-label="Close alert"
+              className="text-red-300 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {lowStock.length > 0 && (
+        <details className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5">
+          <summary className="cursor-pointer text-sm font-semibold text-red-300 flex items-center gap-2 list-none">
+            <AlertTriangle className="w-4 h-4" />
+            Low Stock Alert - {lowStock.length} item{lowStock.length > 1 ? 's' : ''} below {LOW_STOCK_LIMIT}
+            <span className="ml-auto text-xs font-normal text-red-400">tap to see</span>
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {lowStock.map((i) => (
+              <span key={i.id} className="px-2.5 py-1 bg-red-500/20 text-red-200 text-xs rounded-lg">
+                {i.name}: {i.qty <= 0 ? 'OUT' : i.qty}
+              </span>
+            ))}
+          </div>
+        </details>
+      )}
+
       {notice && (
         <p className="text-sm text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2">
           {notice}
@@ -488,7 +564,7 @@ export default function POS() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {openTables.map((t) => {
               const sub = openTableTotal(t);
-              const disc = computeDiscount(sub, t.discountMode ?? 'none', t.customDiscount ?? 0);
+              const disc = computeDiscount(sub, t.discountMode ?? 'none', t.customDiscount ?? 0, t.guestCount, t.seniorCount);
               return (
                 <div
                   key={t.id}
@@ -700,9 +776,41 @@ export default function POS() {
                     className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                   >
                     <option value="none">No discount</option>
-                    <option value="senior">Senior / PWD (20%)</option>
+                    <option value="senior">Senior / PWD (20% of seniors' share)</option>
                     <option value="custom">Custom discount (₱)</option>
                   </select>
+                  {discountMode === 'senior' && (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="text-xs text-slate-400">
+                          Total customers
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            value={guests}
+                            onChange={(e) => setGuests(e.target.value)}
+                            className="mt-1 w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                          />
+                        </label>
+                        <label className="text-xs text-slate-400">
+                          Senior / PWD
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            value={seniors}
+                            onChange={(e) => setSeniors(e.target.value)}
+                            className="mt-1 w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                          />
+                        </label>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Bill {peso(subtotal)} ÷ {sc.guests} × {sc.seniors} = seniors&apos; share {peso(seniorShare)} →
+                        20% = <span className="text-emerald-400 font-semibold">{peso(discount)}</span>
+                      </p>
+                    </div>
+                  )}
                   {discountMode === 'custom' && (
                     <input
                       type="number"
@@ -916,6 +1024,9 @@ export default function POS() {
                     <span>Discount</span>
                     <span>−{peso(receipt.discount)}</span>
                   </div>
+                )}
+                {receipt.discountNote && (
+                  <div className="text-[10px] text-right">{receipt.discountNote}</div>
                 )}
                 <div className="flex justify-between text-sm font-bold">
                   <span>TOTAL</span>

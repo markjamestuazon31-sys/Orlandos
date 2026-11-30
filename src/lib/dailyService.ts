@@ -3,7 +3,7 @@ import { db } from './firebase';
 import type { DailyRecord, SaleEntry, StaffMember, StockEntry, DashboardStats } from '../types';
 import { format } from 'date-fns';
 import { MENU_ITEMS } from './menu';
-import { computeEnding } from './inventoryService';
+import { computeEnding, LOW_STOCK_LIMIT } from './inventoryService';
 import { endShift } from './shiftReport';
 import { ALL_INVENTORY_ITEMS } from './inventoryItems';
 import { stockRowFor } from './posMenu';
@@ -170,9 +170,10 @@ export function computeDashboardStats(record: DailyRecord | null): DashboardStat
 
   // Low stock now comes from the Inventory Sheet (Ending), so it follows every POS order.
   const lowStock = remainingFromInventory(record)
-    .filter((r) => r.qty <= 5)
+    .filter((r) => r.qty < LOW_STOCK_LIMIT)
+    .sort((a, b) => a.qty - b.qty) // the lowest first
     .map((r) => ({ name: r.name, remaining: r.qty }))
-    .slice(0, 8);
+    .slice(0, 20);
 
   return {
     totalSales,

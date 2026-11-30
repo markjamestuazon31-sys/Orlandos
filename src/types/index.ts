@@ -65,6 +65,7 @@ export interface Order {
   lines: OrderLine[];
   subtotal: number;
   discount: number;
+  discountNote?: string; // e.g. "Senior/PWD: 2 of 6 customers"
   total: number;
   payment: PaymentMethod;
   tendered?: number;

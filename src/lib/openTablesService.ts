@@ -24,6 +24,8 @@ export interface OpenTable {
   lines: SavedLine[];
   discountMode: DiscountMode;
   customDiscount: number;
+  guestCount?: number; // Senior/PWD: total customers
+  seniorCount?: number; // Senior/PWD: how many seniors
   createdAt: number;
   updatedAt: number;
 }

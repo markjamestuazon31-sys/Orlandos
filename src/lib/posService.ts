@@ -20,15 +20,38 @@ export interface CheckoutInput {
   lines: CheckoutLine[];
   discountMode: DiscountMode;
   customDiscount: number;
+  guests?: number; // total customers on the bill (for the Senior/PWD share)
+  seniors?: number; // how many of them are Senior / PWD
   payment: PaymentMethod;
   tendered?: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Senior/PWD = flat 20% of the subtotal. Custom = a peso amount (never more than the subtotal). */
-export function computeDiscount(subtotal: number, mode: DiscountMode, custom: number): number {
-  if (mode === 'senior') return round2(subtotal * 0.2);
+/** Whole numbers only: at least 1 customer, and never more seniors than customers. */
+export function seniorCounts(guests?: number, seniors?: number): { guests: number; seniors: number } {
+  const g = Math.max(1, Math.floor(guests || 1));
+  const s = Math.min(g, Math.max(1, Math.floor(seniors || 1)));
+  return { guests: g, seniors: s };
+}
+
+/**
+ * Senior/PWD: the bill is shared equally by all customers, then 20% comes off ONLY the seniors' share.
+ *   e.g. P850 bill, 6 customers, 2 seniors -> seniors' share P283.33 -> discount P56.67 -> pay P793.33
+ * (1 customer, 1 senior = 20% of the whole bill).
+ * Custom = a peso amount (never more than the subtotal).
+ */
+export function computeDiscount(
+  subtotal: number,
+  mode: DiscountMode,
+  custom: number,
+  guests?: number,
+  seniors?: number
+): number {
+  if (mode === 'senior') {
+    const c = seniorCounts(guests, seniors);
+    return round2(((subtotal * c.seniors) / c.guests) * 0.2);
+  }
   if (mode === 'custom') return round2(Math.min(Math.max(custom, 0), subtotal));
   return 0;
 }
@@ -80,7 +103,7 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
 
   const lineTotals = lines.map((l) => round2(l.quantity * l.unitPrice));
   const subtotal = round2(lineTotals.reduce((a, b) => a + b, 0));
-  const discount = computeDiscount(subtotal, input.discountMode, input.customDiscount);
+  const discount = computeDiscount(subtotal, input.discountMode, input.customDiscount, input.guests, input.seniors);
   const total = round2(subtotal - discount);
 
   // Spread the discount across the lines so the sales reports add up to what was really paid.
@@ -136,6 +159,10 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
     lines: orderLines,
     subtotal,
     discount,
+    discountNote:
+      input.discountMode === 'senior' && discount > 0
+        ? `Senior/PWD: ${seniorCounts(input.guests, input.seniors).seniors} of ${seniorCounts(input.guests, input.seniors).guests} customers`
+        : undefined,
     total,
     payment: input.payment,
     tendered: input.payment === 'Cash' ? input.tendered : undefined,

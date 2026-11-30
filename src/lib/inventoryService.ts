@@ -197,3 +197,6 @@ export async function listInventoryDays(fromDate: string, count: number): Promis
   );
   return results.filter((r): r is InventoryDay => r !== null);
 }
+
+/** Low Stock Alert: a row whose Ending is below this number is flagged everywhere. */
+export const LOW_STOCK_LIMIT = 10;

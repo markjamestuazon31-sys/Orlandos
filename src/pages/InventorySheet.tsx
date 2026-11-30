@@ -10,6 +10,7 @@ import {
   computeVariance,
   carryOverBeginning,
   ensureBeginning,
+  LOW_STOCK_LIMIT,
 } from '../lib/inventoryService';
 import type { InventoryField } from '../lib/inventoryService';
 import type { InventoryMap } from '../types';
@@ -270,7 +271,14 @@ export default function InventorySheet() {
                             onBlur={save('pullout')}
                           />
                         </td>
-                        <td className="px-2 py-1 text-right font-semibold text-orange-300">
+                        <td
+                          className={`px-2 py-1 text-right font-semibold ${
+                            ending !== null && ending < LOW_STOCK_LIMIT && !isSub
+                              ? 'text-red-400'
+                              : 'text-orange-300'
+                          }`}
+                          title={ending !== null && ending < LOW_STOCK_LIMIT && !isSub ? 'Low stock' : undefined}
+                        >
                           {ending ?? ''}
                         </td>
                         <td className="px-2 py-1 text-right">

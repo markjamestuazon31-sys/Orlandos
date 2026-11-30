@@ -95,6 +95,7 @@ const INVENTORY_LINK: Record<string, string> = {
   'iced-tea-glass': 'iced-tea-glass',
   'iced-tea-pitcher': 'iced-tea-pitcher',
   'cucumber-pitcher': 'cucumber-tea-pitcher',
+  'grilled-tuna-belly': 'belly-tuna',
   // Beer
   'san-mig-light': 'san-mig-light',
   'san-mig-apple': 'san-mig-apple',
@@ -184,6 +185,9 @@ const STOCK_RULES: Record<string, Deduction[]> = {
     { inventoryId: 'crispy-ulo', qty: 1 },
   ],
 
+  // Grilled Tuna Belly is sold by the gram, but each order line takes 1 pc from the Belly Tuna row
+  'grilled-tuna-belly': [{ inventoryId: 'belly-tuna', qty: 1 }],
+
   // Buckets: 1 bucket = 6 bottles taken from the bottle's row
   'san-mig-light-bucket': [{ inventoryId: 'san-mig-light', qty: 6 }],
   'san-mig-apple-bucket': [{ inventoryId: 'san-mig-apple', qty: 6 }],
@@ -212,9 +216,9 @@ const STOCK_RULES: Record<string, Deduction[]> = {
 };
 
 function deductionsFor(productId: string, price: number): Deduction[] {
-  if (price <= 0) return []; // per-gram items never touch the sheet
   const rule = STOCK_RULES[productId];
-  if (rule) return rule;
+  if (rule) return rule; // explicit rules win, even for per-gram items
+  if (price <= 0) return []; // other per-gram items never touch the sheet
   const link = INVENTORY_LINK[productId];
   return link ? [{ inventoryId: link, qty: 1 }] : [];
 }
