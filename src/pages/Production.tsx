@@ -56,7 +56,7 @@ export default function Production() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-[#2b1a0e] flex items-center gap-2">
             <ChefHat className="w-7 h-7 text-orange-400" />
             Production
           </h2>
@@ -80,7 +80,7 @@ export default function Production() {
 
       {Object.keys(production).length > 0 && (
         <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-          <h3 className="font-semibold text-white mb-3">Today's Production</h3>
+          <h3 className="font-semibold text-[#2b1a0e] mb-3">Today's Production</h3>
           <div className="flex flex-wrap gap-2">
             {Object.entries(production).map(([id, qty]) => {
               const name = MENU_ITEMS.find((m) => m.id === id)?.name || id;
@@ -89,7 +89,7 @@ export default function Production() {
                   key={id}
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-700/60 rounded-lg text-sm"
                 >
-                  <span className="text-white">{name}</span>
+                  <span className="text-[#2b1a0e]">{name}</span>
                   <span className="text-emerald-400 font-bold">+{qty}</span>
                   <button
                     onClick={() => removeItem(id)}
@@ -105,7 +105,7 @@ export default function Production() {
       )}
 
       <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-        <h3 className="font-semibold text-white mb-4">Add Produced Items</h3>
+        <h3 className="font-semibold text-[#2b1a0e] mb-4">Add Produced Items</h3>
         <ItemSelector onSelect={handleSelect} buttonLabel="Add Production" showPrice={false} />
       </div>
     </div>

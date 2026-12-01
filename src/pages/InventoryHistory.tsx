@@ -46,7 +46,7 @@ function FolderList() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+        <h2 className="text-2xl font-bold text-[#2b1a0e] flex items-center gap-2">
           <Folder className="w-7 h-7 text-orange-400" />
           Inventory Folders
         </h2>
@@ -69,7 +69,7 @@ function FolderList() {
             >
               <Folder className="w-12 h-12 shrink-0 text-orange-400" fill="currentColor" fillOpacity={0.15} />
               <div className="min-w-0">
-                <p className="text-lg font-bold text-white">{fmtDate(d.date)}</p>
+                <p className="text-lg font-bold text-[#2b1a0e]">{fmtDate(d.date)}</p>
                 <p className="text-xs text-slate-400">
                   {fmtDay(d.date)}
                   {d.date === today ? ' · Today' : ''} · {d.items} items
@@ -91,7 +91,7 @@ function FolderList() {
         <button
           onClick={() => loadBatch(oldest)}
           disabled={loading}
-          className="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-white disabled:opacity-50"
+          className="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-[#2b1a0e] disabled:opacity-50"
         >
           {loading ? 'Loading...' : `Show older folders (checked ${loadedDays} days so far)`}
         </button>
@@ -142,12 +142,12 @@ function FolderView({ date }: { date: string }) {
         <div>
           <Link
             to="/inventory-history"
-            className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white mb-2"
+            className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-[#2b1a0e] mb-2"
           >
             <ArrowLeft className="w-4 h-4" />
             All folders
           </Link>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-[#2b1a0e] flex items-center gap-2">
             <FolderOpen className="w-7 h-7 text-orange-400" />
             {isValid(parseISO(date)) ? fmtDate(date) : date}
           </h2>
@@ -175,7 +175,7 @@ function FolderView({ date }: { date: string }) {
           placeholder="Search items..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+          className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
         />
       </div>
 
@@ -217,7 +217,7 @@ function FolderView({ date }: { date: string }) {
                       <tr key={item.id} className="border-t border-slate-700/40">
                         <td
                           className={`sticky left-0 z-10 bg-slate-800 min-w-[9.5rem] py-2 pr-2 ${
-                            isSub ? 'pl-8 text-xs text-slate-400' : 'pl-4 font-medium text-white'
+                            isSub ? 'pl-8 text-xs text-slate-400' : 'pl-4 font-medium text-[#2b1a0e]'
                           }`}
                         >
                           {item.name}
@@ -231,7 +231,7 @@ function FolderView({ date }: { date: string }) {
                         <td
                           className={`px-2 py-2 text-right font-semibold ${
                             variance === null
-                              ? 'text-slate-600'
+                              ? 'text-slate-500'
                               : variance === 0
                               ? 'text-emerald-400'
                               : 'text-red-400'

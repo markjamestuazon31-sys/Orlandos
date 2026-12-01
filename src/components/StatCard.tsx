@@ -30,7 +30,7 @@ export default function StatCard({
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm text-slate-400 font-medium">{title}</p>
-          <p className="text-2xl md:text-3xl font-bold text-white mt-1">{value}</p>
+          <p className="text-2xl md:text-3xl font-bold text-[#2b1a0e] mt-1">{value}</p>
           {subtitle && (
             <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
           )}

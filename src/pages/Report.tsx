@@ -80,7 +80,7 @@ export default function Report() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+        <h2 className="text-2xl font-bold text-[#2b1a0e] flex items-center gap-2">
           <FileText className="w-7 h-7 text-orange-400" />
           End of Day Report
         </h2>
@@ -100,7 +100,7 @@ export default function Report() {
 
       <button
         onClick={openForm}
-        className="flex items-center gap-2 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold rounded-xl"
+        className="flex items-center gap-2 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-[#2b1a0e] text-sm font-semibold rounded-xl"
       >
         <ClipboardList className="w-4 h-4" />
         View / Print Inventory Form
@@ -110,18 +110,18 @@ export default function Report() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-5">
           <p className="text-sm text-emerald-400">Total Sales</p>
-          <p className="text-3xl font-bold text-white mt-1">
+          <p className="text-3xl font-bold text-[#2b1a0e] mt-1">
             ₱{stats.totalSales.toLocaleString()}
           </p>
           <p className="text-xs text-slate-500 mt-1">{stats.totalItems} items</p>
         </div>
         <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-5">
           <p className="text-sm text-blue-400">Staff on Duty</p>
-          <p className="text-3xl font-bold text-white mt-1">{stats.staffCount}</p>
+          <p className="text-3xl font-bold text-[#2b1a0e] mt-1">{stats.staffCount}</p>
         </div>
         <div className="bg-orange-500/10 border border-orange-500/30 rounded-2xl p-5">
           <p className="text-sm text-orange-400">Top Item</p>
-          <p className="text-xl font-bold text-white mt-1">
+          <p className="text-xl font-bold text-[#2b1a0e] mt-1">
             {stats.topItems[0]?.name || '—'}
           </p>
           {stats.topItems[0] && (
@@ -134,7 +134,7 @@ export default function Report() {
 
       {/* Remaining Stock */}
       <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-        <h3 className="font-semibold text-white mb-4">Remaining Stock</h3>
+        <h3 className="font-semibold text-[#2b1a0e] mb-4">Remaining Stock</h3>
         {remaining.length === 0 ? (
           <p className="text-slate-500 text-sm">No stock data recorded</p>
         ) : (
@@ -152,7 +152,7 @@ export default function Report() {
                         : 'bg-slate-900/50'
                     }`}
                   >
-                    <p className="text-sm text-white truncate">{name}</p>
+                    <p className="text-sm text-[#2b1a0e] truncate">{name}</p>
                     <p
                       className={`text-lg font-bold ${
                         isLow ? 'text-red-400' : 'text-emerald-400'
@@ -195,7 +195,7 @@ export default function Report() {
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               placeholder="Any issues, special events, or notes for tomorrow..."
-              className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 resize-none"
+              className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 resize-none"
             />
           </div>
           <button

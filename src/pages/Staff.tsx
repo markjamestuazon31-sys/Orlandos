@@ -74,7 +74,7 @@ export default function Staff() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-[#2b1a0e] flex items-center gap-2">
             <Users className="w-7 h-7 text-orange-400" />
             Staff / Shift
           </h2>
@@ -100,7 +100,7 @@ export default function Staff() {
 
       {/* Add form */}
       <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-        <h3 className="font-semibold text-white mb-4">Add Staff Member</h3>
+        <h3 className="font-semibold text-[#2b1a0e] mb-4">Add Staff Member</h3>
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             type="text"
@@ -108,12 +108,12 @@ export default function Staff() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addStaff()}
-            className="flex-1 px-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+            className="flex-1 px-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
           />
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as StaffMember['role'])}
-            className="px-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+            className="px-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
@@ -123,7 +123,7 @@ export default function Staff() {
           </select>
           <button
             onClick={addStaff}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-700 hover:bg-slate-600 text-[#2b1a0e] rounded-xl"
           >
             <Plus className="w-4 h-4" />
             Add
@@ -133,7 +133,7 @@ export default function Staff() {
 
       {/* List */}
       <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-        <h3 className="font-semibold text-white mb-4">
+        <h3 className="font-semibold text-[#2b1a0e] mb-4">
           Today's Team ({staff.length})
         </h3>
         {staff.length === 0 ? (
@@ -148,7 +148,7 @@ export default function Staff() {
                 className="flex items-center justify-between p-4 bg-slate-900/50 rounded-xl"
               >
                 <div>
-                  <p className="font-medium text-white">{member.name}</p>
+                  <p className="font-medium text-[#2b1a0e]">{member.name}</p>
                   <p className="text-xs text-slate-500">
                     {member.role}
                     {member.timeIn && ` • In: ${member.timeIn}`}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { format, parseISO } from 'date-fns';
 import { Save, Package, Search, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import ItemSelector from '../components/ItemSelector';
 import { MENU_ITEMS } from '../lib/menu';
@@ -20,6 +21,35 @@ import {
 } from '../lib/inventoryService';
 import { useAuth } from '../lib/authContext';
 import type { InventoryMap, MenuItem, StockEntry } from '../types';
+
+const thCls = 'border border-[#6b5444] px-1 py-1.5 text-center text-xs font-semibold text-white';
+const tdCls = 'border border-[#b9a78f] p-0 text-center align-middle';
+
+// Same paper-cell look as the Inventory Sheet. Defined outside the page so inputs keep focus while typing.
+function CountCell({
+  value,
+  changed,
+  onChange,
+  onBlur,
+}: {
+  value: number | undefined;
+  changed: boolean;
+  onChange: (raw: string) => void;
+  onBlur: () => void;
+}) {
+  return (
+    <input
+      type="number"
+      inputMode="decimal"
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
+      className={`w-full h-full min-h-[28px] px-1 text-center text-[13px] text-black focus:outline-none focus:bg-amber-50 focus:ring-2 focus:ring-inset focus:ring-blue-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+        changed ? 'bg-amber-200 font-bold' : 'bg-transparent'
+      }`}
+    />
+  );
+}
 
 // Same rows, same order as the Inventory Sheet (and the paper form).
 // Whatever is typed here is the BEGINNING column of today's Inventory Sheet.
@@ -163,7 +193,7 @@ export default function OpeningStock() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-4xl font-bold text-[#2b1a0e] flex items-center gap-2">
             <Package className="w-7 h-7 text-orange-400" />
             Opening Stock
           </h2>
@@ -174,7 +204,7 @@ export default function OpeningStock() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setReloadKey((k) => k + 1)}
-            className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-white"
+            className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-[#2b1a0e]"
           >
             <RefreshCw className="w-4 h-4" />
             Refresh
@@ -209,7 +239,7 @@ export default function OpeningStock() {
             <span>
               New shift. The numbers below were carried over from the last shift&apos;s closing stock. Count the shelf,
               fix any row that is different, then verify. Sales stay locked until you do.
-              {differences > 0 && <strong className="text-white"> {differences} row(s) changed so far.</strong>}
+              {differences > 0 && <strong className="text-[#2b1a0e]"> {differences} row(s) changed so far.</strong>}
             </span>
           </p>
           <button
@@ -236,82 +266,87 @@ export default function OpeningStock() {
           placeholder="Search items..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+          className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
         />
       </div>
 
       {loading ? (
         <p className="text-slate-400">Loading...</p>
       ) : (
-        INVENTORY_SECTIONS.map((section) => {
-          const rows = section.items.filter(matches);
-          if (rows.length === 0) return null;
-          return (
-            <div
-              key={section.title}
-              className="rounded-2xl border border-slate-700/60 bg-slate-800/40 overflow-hidden"
-            >
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-700/40">
-                    <th className="px-4 py-2 text-left text-xs font-bold uppercase tracking-wide text-orange-400">
-                      {section.title}
-                    </th>
-                    {verified === false && (
-                      <th className="px-2 py-2 text-xs font-semibold text-slate-400 text-right w-28">
-                        Last shift
-                      </th>
-                    )}
-                    <th className="px-2 py-2 text-xs font-semibold text-slate-400 text-right w-32">
-                      {verified === false ? 'Counted' : 'Beginning'}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((item) => {
-                    const isSub = !!item.parentId;
-                    return (
-                      <tr key={item.id} className="border-t border-slate-700/40">
-                        <td
-                          className={`py-1.5 pr-2 ${
-                            isSub ? 'pl-10 text-xs text-slate-400' : 'pl-4 font-medium text-white'
-                          }`}
-                        >
-                          {item.name}
-                        </td>
-                        {verified === false && (
-                          <td className="px-2 py-1 text-right text-slate-400">
-                            {inv[item.id]?.carried ?? ''}
-                          </td>
-                        )}
-                        <td className="px-2 py-1 text-right">
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            value={inv[item.id]?.beginning ?? ''}
-                            onChange={(e) => setBeginning(item.id, e.target.value)}
-                            onBlur={() => persist(item.id)}
-                            className={`w-24 px-2 py-1 bg-slate-900 border rounded-md text-right text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50 ${
-                              inv[item.id]?.carried !== undefined &&
-                              (inv[item.id]?.beginning ?? 0) !== inv[item.id]?.carried
-                                ? 'border-amber-500'
-                                : 'border-slate-700'
+        /* ---------- same paper form as the Inventory Sheet ---------- */
+        <div className="bg-white text-black rounded-xl shadow-xl p-4 sm:p-6">
+          <div className="text-center">
+            <h1 className="text-xl font-extrabold tracking-wide">ORLANDO&apos;S GRILL</h1>
+            <p className="text-[11px] text-[#6b5444]">Diversion Road, Brgy. Socorro Catbalogan City</p>
+            <p className="text-sm font-bold tracking-wide mt-1">OPENING STOCK</p>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-xs mt-3 mb-3">
+            <p>
+              Counted by:{' '}
+              <span className="inline-block min-w-[9rem] border-b border-black px-1 font-semibold">
+                {verifiedBy || verifier || '\u00A0'}
+              </span>
+            </p>
+            <p>
+              Date: <span className="font-semibold text-red-700">{format(parseISO(date), 'MM/dd/yy')}</span>
+            </p>
+          </div>
+
+          <div className="space-y-3 overflow-x-auto">
+            {INVENTORY_SECTIONS.map((section) => {
+              const rows = section.items.filter(matches);
+              if (rows.length === 0) return null;
+              return (
+                <table key={section.title} className="w-full min-w-[420px] border-collapse text-[12px]">
+                  <thead>
+                    <tr className="bg-[#4a3425]">
+                      <th className={`${thCls} !text-left uppercase w-[52%] pl-1.5`}>{section.title}</th>
+                      {verified === false && <th className={thCls}>Last shift</th>}
+                      <th className={thCls}>{verified === false ? 'Counted (Beginning)' : 'Beginning'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((item) => {
+                      const isSub = !!item.parentId;
+                      const line = inv[item.id];
+                      const changed =
+                        verified === false &&
+                        line?.carried !== undefined &&
+                        (line?.beginning ?? 0) !== line.carried;
+                      return (
+                        <tr key={item.id}>
+                          <td
+                            className={`border border-[#b9a78f] py-[3px] pr-1 uppercase ${
+                              isSub ? 'pl-5 text-[#6b5444]' : 'pl-1.5 font-medium'
                             }`}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          );
-        })
+                          >
+                            {item.name}
+                          </td>
+                          {verified === false && (
+                            <td className={`${tdCls} text-slate-500 text-[13px]`}>{line?.carried ?? ''}</td>
+                          )}
+                          <td className={tdCls}>
+                            <CountCell
+                              value={line?.beginning}
+                              changed={changed}
+                              onChange={(v) => setBeginning(item.id, v)}
+                              onBlur={() => persist(item.id)}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {Object.keys(legacy).length > 0 && (
         <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-          <h3 className="font-semibold text-white mb-3">Other items (not on the Inventory Sheet)</h3>
+          <h3 className="font-semibold text-[#2b1a0e] mb-3">Other items (not on the Inventory Sheet)</h3>
           <div className="flex flex-wrap gap-2">
             {Object.entries(legacy).map(([id, qty]) => {
               const name = MENU_ITEMS.find((m) => m.id === id)?.name || id;
@@ -320,7 +355,7 @@ export default function OpeningStock() {
                   key={id}
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-700/60 rounded-lg text-sm"
                 >
-                  <span className="text-white">{name}</span>
+                  <span className="text-[#2b1a0e]">{name}</span>
                   <span className="text-orange-400 font-bold">×{qty}</span>
                   <button
                     onClick={() => removeLegacy(id)}
@@ -336,7 +371,7 @@ export default function OpeningStock() {
       )}
 
       <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
-        <h3 className="font-semibold text-white mb-1">Add Items</h3>
+        <h3 className="font-semibold text-[#2b1a0e] mb-1">Add Items</h3>
         <p className="text-xs text-slate-500 mb-4">
           Quick add: the quantity is added to that item&apos;s Beginning on the sheet above.
         </p>

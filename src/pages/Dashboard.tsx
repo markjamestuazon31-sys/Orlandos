@@ -49,7 +49,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">Dashboard</h2>
+        <h2 className="text-2xl font-bold text-[#2b1a0e]">Dashboard</h2>
         <p className="text-slate-400 text-sm mt-1">
           {format(new Date(), 'EEEE, MMMM d, yyyy')}
         </p>
@@ -92,7 +92,7 @@ export default function Dashboard() {
         <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="w-5 h-5 text-orange-400" />
-            <h3 className="font-semibold text-white">Top Selling Items</h3>
+            <h3 className="font-semibold text-[#2b1a0e]">Top Selling Items</h3>
           </div>
           {stats.topItems.length === 0 ? (
             <p className="text-slate-500 text-sm py-6 text-center">
@@ -109,10 +109,10 @@ export default function Dashboard() {
                     <span className="w-6 h-6 rounded-full bg-orange-500/20 text-orange-400 text-xs font-bold flex items-center justify-center">
                       {i + 1}
                     </span>
-                    <span className="text-sm text-white">{item.name}</span>
+                    <span className="text-sm text-[#2b1a0e]">{item.name}</span>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-white">{item.qty} sold</p>
+                    <p className="text-sm font-semibold text-[#2b1a0e]">{item.qty} sold</p>
                     <p className="text-xs text-slate-500">
                       ₱{item.amount.toLocaleString()}
                     </p>
@@ -127,7 +127,7 @@ export default function Dashboard() {
         <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <Lightbulb className="w-5 h-5 text-amber-400" />
-            <h3 className="font-semibold text-white">Recommendations</h3>
+            <h3 className="font-semibold text-[#2b1a0e]">Recommendations</h3>
           </div>
           <ul className="space-y-3">
             {recommendations.map((rec, i) => (

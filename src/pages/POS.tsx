@@ -10,7 +10,6 @@ import {
   CreditCard,
   Smartphone,
   X,
-  LogOut,
   Save,
   Utensils,
   AlertTriangle,
@@ -24,15 +23,12 @@ import {
 } from '../lib/dailyService';
 import { LOW_STOCK_LIMIT, OpeningNotVerifiedError } from '../lib/inventoryService';
 import { CATEGORIES } from '../lib/menu';
-import { POS_PRODUCTS, findPosProduct } from '../lib/posMenu';
+import { POS_PRODUCTS, findPosProduct, stockRowFor } from '../lib/posMenu';
 import type { PosProduct } from '../lib/posMenu';
 import { checkout, computeDiscount, seniorCounts, voidOrder } from '../lib/posService';
 import type { DiscountMode } from '../lib/posService';
 import type { Order, OrderType, PaymentMethod } from '../types';
 import { useAuth } from '../lib/authContext';
-import { endShift } from '../lib/shiftReport';
-import type { ShiftSnapshot } from '../lib/shiftReport';
-import ShiftEndForm from '../components/ShiftEndForm';
 import {
   deleteOpenTable,
   mergeLines,
@@ -60,6 +56,34 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; icon: typeof Banknote }[] = [
   { value: 'GCash', icon: Smartphone },
   { value: 'Card', icon: CreditCard },
 ];
+
+// ---- look & feel: category colors + small food icons (no extra packages needed) ----
+const CAT_STYLE: Record<string, { c: string; bg: string; glyph: 'bowl' | 'leg' | 'grill' | 'fish' | 'cup' | 'all' }> = {
+  All: { c: '#ea580c', bg: '#ffe4cc', glyph: 'all' },
+  Breakfast: { c: '#c98200', bg: '#fff0c4', glyph: 'bowl' },
+  'Combo Meals': { c: '#1e9e52', bg: '#d9f5e2', glyph: 'leg' },
+  Pork: { c: '#dc4a38', bg: '#ffe1db', glyph: 'grill' },
+  Beef: { c: '#a5562f', bg: '#f6e3d6', glyph: 'bowl' },
+  Seafood: { c: '#0e9f9a', bg: '#d5f3f1', glyph: 'fish' },
+  Chicken: { c: '#c98200', bg: '#fff0c4', glyph: 'leg' },
+  Pancit: { c: '#b02fc2', bg: '#f7ddfb', glyph: 'bowl' },
+  Vegetables: { c: '#2f9e44', bg: '#dff5e3', glyph: 'bowl' },
+  Snacks: { c: '#e8590c', bg: '#ffe8d6', glyph: 'grill' },
+  Rice: { c: '#9a7b4f', bg: '#f3e8d4', glyph: 'bowl' },
+  Drinks: { c: '#7a4fe0', bg: '#ebe1ff', glyph: 'cup' },
+  Alcoholic: { c: '#b4232a', bg: '#fde0e1', glyph: 'cup' },
+};
+const catStyle = (c: string) => CAT_STYLE[c] ?? { c: '#ea580c', bg: '#ffe4cc', glyph: 'bowl' as const };
+
+function Glyph({ name }: { name: string }) {
+  const common = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  if (name === 'fish') return <svg {...common}><path d="M3 12c3-5 8-6 13-3l5-3v12l-5-3c-5 3-10 2-13-3z" /><circle cx="8" cy="11" r="1" /></svg>;
+  if (name === 'leg') return <svg {...common}><path d="M15 3a5 5 0 0 1 3 8l-3 3-5-5 3-3a5 5 0 0 1 2-3z" /><path d="M10 13l-5 5 2 2 5-5" /></svg>;
+  if (name === 'grill') return <svg {...common}><ellipse cx="12" cy="9" rx="8" ry="3" /><path d="M6 12l-2 8M18 12l2 8M12 12v8M9 6l1-3M14 6l1-3" /></svg>;
+  if (name === 'cup') return <svg {...common}><path d="M6 4h12l-1.5 16h-9z" /><path d="M7 9h10" /></svg>;
+  if (name === 'all') return <svg {...common}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>;
+  return <svg {...common}><path d="M3 11h18a9 9 0 0 1-18 0z" /><path d="M8 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4" /></svg>;
+}
 
 export default function POS() {
   const date = getTodayDate();
@@ -96,7 +120,6 @@ export default function POS() {
   const [notice, setNotice] = useState('');
   const [openTables, setOpenTables] = useState<OpenTable[]>([]);
   const [activeTableId, setActiveTableId] = useState<string | null>(null); // open table loaded into the cart
-  const [shiftForm, setShiftForm] = useState<ShiftSnapshot | null>(null);
   const [lowStock, setLowStock] = useState<{ id: string; name: string; qty: number }[]>([]);
   const [lowPopup, setLowPopup] = useState<{ name: string; qty: number }[]>([]); // items that just dropped below the limit
   const knownLow = useRef<Set<string> | null>(null); // null = first load, don't pop up for what was already low
@@ -377,26 +400,6 @@ export default function POS() {
     }
   };
 
-  // ---------- end shift: saves the inventory form + today's closing stock -> tomorrow's Beginning ----------
-  const [ending, setEnding] = useState(false);
-  const handleEndShift = async () => {
-    const warn =
-      openTables.length > 0
-        ? `${openTables.length} open table(s) are not paid yet. End the shift anyway?`
-        : "End shift? Today's Actual Count (or Ending if not counted) becomes the next shift's Beginning, and it must be verified before the next sale.";
-    if (!confirm(warn)) return;
-    setEnding(true);
-    setError('');
-    try {
-      const snapshot = await endShift(date, cashier.trim() || user?.email?.split('@')[0] || '');
-      setShiftForm(snapshot);
-    } catch {
-      setError('Could not end the shift. Check your connection and try again.');
-    } finally {
-      setEnding(false);
-    }
-  };
-
   // ---------- end-of-shift numbers ----------
   const daySummary = useMemo(() => {
     const valid = orders.filter((o) => !o.voided);
@@ -413,6 +416,15 @@ export default function POS() {
 
   const quickCash = [100, 200, 500, 1000];
 
+  // stock row -> how many are left (only rows below the Low Stock limit)
+  const lowById = useMemo(() => {
+    const m: Record<string, number> = {};
+    lowStock.forEach((r) => {
+      m[r.id] = r.qty;
+    });
+    return m;
+  }, [lowStock]);
+
   return (
     <div className="space-y-5">
       {/* print only the receipt */}
@@ -423,26 +435,18 @@ export default function POS() {
       }`}</style>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Receipt className="w-6 h-6 text-orange-400" />
+        <h2 className="text-4xl font-bold text-[#7c2d12] flex items-center gap-2">
+          <Receipt className="w-7 h-7 text-orange-400" />
           POS / Cashier
         </h2>
         <div className="flex flex-wrap items-center gap-3">
-        <button
-          onClick={handleEndShift}
-          disabled={ending}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-white disabled:opacity-50"
-        >
-          <LogOut className="w-4 h-4" />
-          {ending ? 'Ending...' : 'End Shift'}
-        </button>
-        <div className="flex rounded-xl overflow-hidden border border-slate-700">
+        <div className="flex gap-1 rounded-2xl p-1 bg-slate-800 border border-slate-700">
           {(['register', 'tables', 'orders'] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`px-4 py-2 text-sm font-semibold ${
-                view === v ? 'bg-orange-500 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              className={`px-4 min-h-[44px] rounded-xl text-sm font-semibold ${
+                view === v ? 'bg-[#7c2d12] text-white' : 'text-slate-300 hover:bg-orange-50'
               }`}
             >
               {v === 'register'
@@ -463,12 +467,12 @@ export default function POS() {
       )}
 
       {lowPopup.length > 0 && (
-        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] rounded-2xl border border-red-500/50 bg-red-950/95 p-4 shadow-2xl">
+        <div className="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] rounded-2xl border border-red-300 bg-red-50 p-4 shadow-2xl">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-6 h-6 text-red-400 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-red-300">Low Stock Alert</p>
-              <ul className="mt-1 text-sm text-red-100 space-y-0.5">
+              <p className="font-bold text-red-700">Low Stock Alert</p>
+              <ul className="mt-1 text-sm text-red-800 space-y-0.5">
                 {lowPopup.map((i) => (
                   <li key={i.name}>
                     {i.name}: {i.qty <= 0 ? 'OUT OF STOCK' : `${i.qty} left`}
@@ -479,7 +483,7 @@ export default function POS() {
             <button
               onClick={() => setLowPopup([])}
               aria-label="Close alert"
-              className="text-red-300 hover:text-white"
+              className="text-red-500 hover:text-red-800"
             >
               <X className="w-5 h-5" />
             </button>
@@ -488,15 +492,15 @@ export default function POS() {
       )}
 
       {lowStock.length > 0 && (
-        <details className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5">
-          <summary className="cursor-pointer text-sm font-semibold text-red-300 flex items-center gap-2 list-none">
+        <details className="rounded-2xl border border-amber-300 bg-amber-100 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-amber-900 flex items-center gap-2 list-none">
             <AlertTriangle className="w-4 h-4" />
             Low Stock Alert - {lowStock.length} item{lowStock.length > 1 ? 's' : ''} below {LOW_STOCK_LIMIT}
-            <span className="ml-auto text-xs font-normal text-red-400">tap to see</span>
+            <span className="ml-auto text-xs font-normal text-amber-700">tap to see</span>
           </summary>
           <div className="mt-2 flex flex-wrap gap-2">
             {lowStock.map((i) => (
-              <span key={i.id} className="px-2.5 py-1 bg-red-500/20 text-red-200 text-xs rounded-lg">
+              <span key={i.id} className="px-2.5 py-1 bg-white border border-amber-200 text-red-700 font-semibold text-xs rounded-lg">
                 {i.name}: {i.qty <= 0 ? 'OUT' : i.qty}
               </span>
             ))}
@@ -510,17 +514,6 @@ export default function POS() {
         </p>
       )}
 
-      {shiftForm && (
-        <ShiftEndForm
-          date={date}
-          inventory={shiftForm.inventory}
-          preparedBy={shiftForm.endedBy}
-          endedAt={shiftForm.endedAt}
-          carried={shiftForm.carried}
-          onClose={() => setShiftForm(null)}
-        />
-      )}
-
       {/* Size chooser (e.g. Pampano) */}
       {sizePick && (
         <div
@@ -531,7 +524,7 @@ export default function POS() {
             className="w-full max-w-sm rounded-2xl bg-slate-800 border border-slate-600 p-5 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-white">Choose size - {sizePick.name}</h3>
+            <h3 className="text-lg font-bold text-[#2b1a0e]">Choose size - {sizePick.name}</h3>
             <div className="space-y-2">
               {sizePick.sizes?.map((s) => (
                 <button
@@ -540,7 +533,7 @@ export default function POS() {
                     addProduct(s.product);
                     setSizePick(null);
                   }}
-                  className="w-full flex items-center justify-between px-4 py-4 rounded-xl bg-slate-900 border border-slate-700 hover:border-orange-500/60 active:bg-slate-700 text-white font-semibold"
+                  className="w-full flex items-center justify-between px-4 py-4 rounded-xl bg-slate-900 border border-slate-700 hover:border-orange-500/60 active:bg-slate-700 text-[#2b1a0e] font-semibold"
                 >
                   <span>{s.label}</span>
                   <span className="text-orange-400">{peso(s.product.price)}</span>
@@ -549,7 +542,7 @@ export default function POS() {
             </div>
             <button
               onClick={() => setSizePick(null)}
-              className="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold text-white"
+              className="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold text-[#2b1a0e]"
             >
               Cancel
             </button>
@@ -576,7 +569,7 @@ export default function POS() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-lg font-bold text-white flex items-center gap-2">
+                      <p className="text-lg font-bold text-[#2b1a0e] flex items-center gap-2">
                         <Utensils className="w-5 h-5 text-orange-400" />
                         Table {t.table}
                       </p>
@@ -617,7 +610,7 @@ export default function POS() {
           </div>
         </div>
       ) : view === 'register' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_404px] gap-5 items-start">
           {/* ---------------- MENU ---------------- */}
           <div className="space-y-4">
             <div className="relative">
@@ -627,50 +620,78 @@ export default function POS() {
                 placeholder="Search menu..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                className="w-full pl-10 pr-4 h-12 bg-white border border-slate-700 rounded-full text-[15px] text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
               />
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {['All', ...CATEGORIES].map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCategory(c)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
-                    category === c
-                      ? 'bg-orange-500 border-orange-500 text-white'
-                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-orange-500/50'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+            <div className="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-7 gap-2.5">
+              {['All', ...CATEGORIES].map((c) => {
+                const st = catStyle(c);
+                const count = c === 'All' ? POS_PRODUCTS.length : POS_PRODUCTS.filter((x) => x.category === c).length;
+                const on = category === c;
+                return (
+                  <button
+                    key={c}
+                    onClick={() => setCategory(c)}
+                    style={{
+                      background: st.bg,
+                      color: st.c,
+                      borderColor: on ? st.c : 'transparent',
+                      boxShadow: on ? `0 6px 16px ${st.c}40` : undefined,
+                    }}
+                    className="flex flex-col items-center justify-center gap-0.5 h-[72px] rounded-2xl border-2 text-[13px] font-bold"
+                  >
+                    <Glyph name={st.glyph} />
+                    <span className="leading-none">{c}</span>
+                    <span className="text-[11px] font-semibold opacity-70 leading-none">{count}</span>
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
               {products.map((p) => {
                 const inCart = qtyInCart[p.id] ?? 0;
+                const color = catStyle(p.category).c;
+                const row = stockRowFor(p.sizes ? p.sizes[0].product.id : p.id);
+                const left = row !== undefined ? lowById[row] : undefined;
                 return (
                   <button
                     key={p.id}
                     onClick={() => addProduct(p)}
-                    className="relative text-left p-3 min-h-[84px] rounded-xl bg-slate-800/70 border border-slate-700/70 hover:border-orange-500/60 active:scale-[0.98] transition"
+                    className={`relative text-left pl-5 pr-3 py-3 min-h-[118px] rounded-[20px] border flex flex-col overflow-hidden active:scale-[0.98] transition shadow-[0_3px_0_#ebd7bc] ${
+                      inCart > 0
+                        ? 'bg-orange-50 border-orange-500 ring-2 ring-orange-500/40'
+                        : 'bg-white border-slate-700 hover:border-orange-400'
+                    }`}
                   >
+                    <span className="absolute left-0 top-0 bottom-0 w-[7px]" style={{ background: color }} />
                     {inCart > 0 && (
-                      <span className="absolute -top-2 -right-2 min-w-[24px] h-6 px-1.5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">
+                      <span className="absolute top-2.5 right-2.5 min-w-[30px] h-[30px] px-2 rounded-full bg-green-600 text-white text-sm font-bold flex items-center justify-center shadow-md shadow-green-600/40">
                         {inCart}
                       </span>
                     )}
-                    <p className="text-sm font-medium text-white leading-snug">{p.name}</p>
-                    <p className="text-orange-400 text-sm font-semibold mt-1">
+                    {left !== undefined && (
+                      <span className="self-start mb-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold">
+                        {left <= 0 ? 'OUT' : `${left} left`}
+                      </span>
+                    )}
+                    <span className="flex-1 pr-12 text-base font-semibold text-[#2b1a0e] leading-tight">{p.name}</span>
+                    <span className="text-xl font-bold text-orange-600 mt-1">
                       {p.sizes
-                        ? `${peso(Math.min(...p.sizes.map((s) => s.product.price)))} - ${peso(Math.max(...p.sizes.map((s) => s.product.price)))}`
+                        ? `${peso(Math.min(...p.sizes.map((x) => x.product.price)))} - ${peso(Math.max(...p.sizes.map((x) => x.product.price)))}`
                         : p.gramRate
                         ? `${peso(p.gramRate)} per gram`
                         : p.variablePrice
                         ? 'Enter amount'
                         : peso(p.price)}
-                    </p>
+                    </span>
+                    <span
+                      className={`absolute right-3 bottom-3 w-10 h-10 rounded-full flex items-center justify-center text-2xl font-bold ${
+                        inCart > 0 ? 'bg-orange-500 text-white' : 'bg-orange-100 text-orange-600'
+                      }`}
+                    >
+                      +
+                    </span>
                   </button>
                 );
               })}
@@ -681,9 +702,9 @@ export default function POS() {
           </div>
 
           {/* ---------------- CURRENT ORDER ---------------- */}
-          <div className="rounded-2xl border border-slate-700/60 bg-slate-800/50 p-4 space-y-4 lg:sticky lg:top-4">
+          <div className="ticket rounded-t-3xl border border-slate-700 bg-white p-5 space-y-4 shadow-lg shadow-orange-900/10 lg:sticky lg:top-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-white">Current Order</h3>
+              <h3 className="font-display text-3xl uppercase tracking-wide text-[#7c2d12]">Current Order</h3>
               {cart.length > 0 && (
                 <button
                   onClick={resetOrder}
@@ -694,6 +715,26 @@ export default function POS() {
               )}
             </div>
 
+            {(table.trim() !== '' || openTables.some((t) => t.id !== activeTableId)) && (
+              <div className="flex flex-wrap gap-2 pb-3 border-b-2 border-dashed border-[#ebd7bc]">
+                {table.trim() !== '' && (
+                  <span className="px-3 py-1.5 rounded-xl bg-orange-500 text-white text-xs font-bold">
+                    Table {table.trim()} · {orderType}
+                  </span>
+                )}
+                {openTables
+                  .filter((t) => t.id !== activeTableId)
+                  .map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => handleLoadTable(t)}
+                      className="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200"
+                    >
+                      T{t.table} · {peso(openTableTotal(t))}
+                    </button>
+                  ))}
+              </div>
+            )}
             {activeTableId && (
               <p className="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
                 Editing open table {table || activeTableId}. Press Save Table to keep it, or Charge to pay it.
@@ -706,15 +747,15 @@ export default function POS() {
                 placeholder="Cashier name"
                 value={cashier}
                 onChange={(e) => updateCashier(e.target.value)}
-                className="col-span-2 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                className="col-span-2 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
               />
               {(['Dine-in', 'Take-out'] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setOrderType(t)}
-                  className={`py-2 rounded-lg text-xs font-semibold border ${
+                  className={`min-h-[44px] rounded-xl text-sm font-semibold border ${
                     orderType === t
-                      ? 'bg-orange-500/20 border-orange-500/50 text-orange-300'
+                      ? 'bg-orange-500/20 border-orange-500 text-orange-200'
                       : 'bg-slate-900 border-slate-700 text-slate-400'
                   }`}
                 >
@@ -727,37 +768,37 @@ export default function POS() {
                   placeholder="Table no. (optional)"
                   value={table}
                   onChange={(e) => setTable(e.target.value)}
-                  className="col-span-2 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                  className="col-span-2 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                 />
               )}
             </div>
 
-            <div className="max-h-64 overflow-y-auto divide-y divide-slate-700/50">
+            <div className="max-h-64 overflow-y-auto divide-y divide-dashed divide-[#ebd7bc]">
               {cart.length === 0 && (
                 <p className="text-sm text-slate-500 py-6 text-center">Tap items to add them</p>
               )}
               {cart.map((l) => (
                 <div key={l.key} className="py-2 flex items-center gap-2">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white truncate">{l.product.name}</p>
+                    <p className="text-sm text-[#2b1a0e] truncate">{l.product.name}</p>
                     <p className="text-xs text-slate-500">{peso(l.unitPrice)} each</p>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => changeQty(l.key, -1)}
-                      className="w-7 h-7 rounded-md bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center"
+                      className="w-9 h-9 rounded-full bg-orange-100 hover:bg-orange-200 text-orange-700 flex items-center justify-center"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="w-6 text-center text-sm font-semibold text-white">{l.qty}</span>
+                    <span className="w-6 text-center text-sm font-semibold text-[#2b1a0e]">{l.qty}</span>
                     <button
                       onClick={() => changeQty(l.key, 1)}
-                      className="w-7 h-7 rounded-md bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center"
+                      className="w-9 h-9 rounded-full bg-orange-100 hover:bg-orange-200 text-orange-700 flex items-center justify-center"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <p className="w-20 text-right text-sm font-semibold text-white">
+                  <p className="w-20 text-right text-sm font-semibold text-[#2b1a0e]">
                     {peso(l.qty * l.unitPrice)}
                   </p>
                   <button
@@ -777,7 +818,7 @@ export default function POS() {
                   <select
                     value={discountMode}
                     onChange={(e) => setDiscountMode(e.target.value as DiscountMode)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                   >
                     <option value="none">No discount</option>
                     <option value="senior">Senior / PWD (20% of seniors' share)</option>
@@ -794,7 +835,7 @@ export default function POS() {
                             min={1}
                             value={guests}
                             onChange={(e) => setGuests(e.target.value)}
-                            className="mt-1 w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                            className="mt-1 w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                           />
                         </label>
                         <label className="text-xs text-slate-400">
@@ -805,7 +846,7 @@ export default function POS() {
                             min={1}
                             value={seniors}
                             onChange={(e) => setSeniors(e.target.value)}
-                            className="mt-1 w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                            className="mt-1 w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                           />
                         </label>
                       </div>
@@ -822,7 +863,7 @@ export default function POS() {
                       placeholder="Discount amount"
                       value={customDiscount}
                       onChange={(e) => setCustomDiscount(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                     />
                   )}
                 </div>
@@ -838,9 +879,9 @@ export default function POS() {
                       <span>−{peso(discount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-xl font-bold text-white pt-1">
-                    <span>TOTAL</span>
-                    <span>{peso(total)}</span>
+                  <div className="flex items-baseline justify-between pt-1">
+                    <span className="font-display text-3xl uppercase tracking-wide text-[#2b1a0e]">Total</span>
+                    <span className="text-3xl font-bold text-orange-300">{peso(total)}</span>
                   </div>
                 </div>
 
@@ -849,9 +890,9 @@ export default function POS() {
                     <button
                       key={value}
                       onClick={() => setPayment(value)}
-                      className={`py-2 rounded-lg text-xs font-semibold border flex flex-col items-center gap-1 ${
+                      className={`min-h-[56px] rounded-xl text-xs font-semibold border flex flex-col items-center justify-center gap-1 ${
                         payment === value
-                          ? 'bg-orange-500/20 border-orange-500/50 text-orange-300'
+                          ? 'bg-orange-500/20 border-orange-500 text-orange-200'
                           : 'bg-slate-900 border-slate-700 text-slate-400'
                       }`}
                     >
@@ -869,12 +910,12 @@ export default function POS() {
                       placeholder="Cash received"
                       value={tendered}
                       onChange={(e) => setTendered(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-base text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-base text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
                     />
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => setTendered(String(total))}
-                        className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white"
+                        className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-xs font-bold text-amber-900"
                       >
                         Exact
                       </button>
@@ -882,7 +923,7 @@ export default function POS() {
                         <button
                           key={a}
                           onClick={() => setTendered(String(a))}
-                          className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white"
+                          className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-xs font-bold text-amber-900"
                         >
                           ₱{a}
                         </button>
@@ -905,7 +946,7 @@ export default function POS() {
                   <button
                     onClick={handleSaveTable}
                     disabled={busy}
-                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-sm font-bold"
+                    className="flex items-center justify-center gap-2 px-5 min-h-[60px] rounded-full border-2 border-orange-500 text-orange-700 hover:bg-orange-50 disabled:opacity-50 text-sm font-bold"
                   >
                     <Save className="w-4 h-4" />
                     Save Table
@@ -913,7 +954,7 @@ export default function POS() {
                   <button
                     onClick={handlePay}
                     disabled={busy}
-                    className="flex-1 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold"
+                    className="flex-1 min-h-[60px] rounded-full bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 text-white disabled:opacity-50 text-xl font-bold shadow-[0_6px_0_#0f7a36] active:translate-y-[3px] active:shadow-[0_3px_0_#0f7a36]"
                   >
                     {busy ? 'Saving...' : `Charge ${peso(total)}`}
                   </button>
@@ -928,7 +969,7 @@ export default function POS() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
             <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
               <p className="text-xs text-slate-500">Orders</p>
-              <p className="text-xl font-bold text-white">{daySummary.count}</p>
+              <p className="text-xl font-bold text-[#2b1a0e]">{daySummary.count}</p>
             </div>
             <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
               <p className="text-xs text-slate-500">Total sales</p>
@@ -936,11 +977,11 @@ export default function POS() {
             </div>
             <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
               <p className="text-xs text-slate-500">Cash in drawer (sales)</p>
-              <p className="text-xl font-bold text-white">{peso(daySummary.byMethod.Cash)}</p>
+              <p className="text-xl font-bold text-[#2b1a0e]">{peso(daySummary.byMethod.Cash)}</p>
             </div>
             <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
               <p className="text-xs text-slate-500">GCash / Card</p>
-              <p className="text-xl font-bold text-white">
+              <p className="text-xl font-bold text-[#2b1a0e]">
                 {peso(daySummary.byMethod.GCash + daySummary.byMethod.Card)}
               </p>
             </div>
@@ -954,7 +995,7 @@ export default function POS() {
               <div key={o.id} className={`p-4 ${o.voided ? 'opacity-50' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className={`font-semibold text-white ${o.voided ? 'line-through' : ''}`}>
+                    <p className={`font-semibold text-[#2b1a0e] ${o.voided ? 'line-through' : ''}`}>
                       Order #{o.number} · {peso(o.total)}
                     </p>
                     <p className="text-xs text-slate-500">
@@ -966,7 +1007,7 @@ export default function POS() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => setReceipt(o)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white"
+                      className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-[#2b1a0e]"
                     >
                       Receipt
                     </button>
@@ -1052,7 +1093,7 @@ export default function POS() {
             <div className="flex gap-2 p-4 border-t border-slate-200">
               <button
                 onClick={() => window.print()}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-sm font-semibold"
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-orange-100 hover:bg-orange-200 text-orange-900 text-sm font-semibold"
               >
                 <Printer className="w-4 h-4" /> Print
               </button>

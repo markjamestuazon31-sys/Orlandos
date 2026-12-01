@@ -56,6 +56,7 @@ export const MENU_ITEMS: MenuItem[] = [
 
   // FISH
   { id: 'spicy-fish-tinola', name: 'Spicy Fish Tinola', category: 'Seafood', price: 310 },
+  { id: 'fish-tinola-1pc', name: '1 PC Fish Tinola', category: 'Seafood', price: 160 },
   { id: 'grilled-malasugi', name: 'Grilled Malasugi', category: 'Seafood', price: 510 },
   { id: 'grilled-whole-fish', name: 'Grilled Whole Fish', category: 'Seafood', price: 510 },
   { id: 'fish-kinilaw', name: 'Fish Kinilaw', category: 'Seafood', price: 330 },

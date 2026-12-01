@@ -62,6 +62,7 @@ const INVENTORY_LINK: Record<string, string> = {
   calamares: 'calamares',
   'adobong-pusit': 'adobong-pusit',
   'spicy-fish-tinola': 'spicy-fish-tinola',
+  'fish-tinola-1pc': 'spicy-fish-tinola',
   'grilled-malasugi': 'grilled-malasugi-blue-marlin',
   'grilled-whole-fish': 'grilled-whole-fish',
   'pampano-reg': 'pampano',
@@ -198,17 +199,14 @@ const STOCK_RULES: Record<string, Deduction[]> = {
 
   // Seafoods
   // Grilled Malasugi w/Rice also comes off the Grilled Malasugi/Blue Marlin stock
-  'grilled-malasugi-rice': [
-    { inventoryId: 'grilled-malasugi-w-rice', qty: 1 },
-    { inventoryId: 'grilled-malasugi-blue-marlin', qty: 1 },
-  ],
+  'grilled-malasugi-rice': [{ inventoryId: 'grilled-malasugi-blue-marlin', qty: 1 }], // nothing shows on the w/Rice row
   // Spicy Fish Tinola (P310) = 2 pcs of fish tinola stock
   'spicy-fish-tinola': [{ inventoryId: 'spicy-fish-tinola', qty: 2 }],
-  // Spicy Fish Tinola w/ Rice (P160) = 1 pc of fish tinola stock (also tallied on its own w/Rice row)
-  'spicy-fish-tinola-rice': [
-    { inventoryId: 'fish-tinola-w-rice', qty: 1 },
-    { inventoryId: 'spicy-fish-tinola', qty: 1 },
-  ],
+  // Spicy Fish Tinola w/ Rice = 1 pc of fish tinola stock
+  // 1 PC Fish Tinola = 1 pc of fish tinola stock
+  // (nothing shows on the 1 PC / 2 PC / w/Rice rows - everything comes off Spicy Fish Tinola)
+  'spicy-fish-tinola-rice': [{ inventoryId: 'spicy-fish-tinola', qty: 1 }],
+  'fish-tinola-1pc': [{ inventoryId: 'spicy-fish-tinola', qty: 1 }],
   'grilled-whole-fish': [{ inventoryId: 'grilled-whole-fish', qty: 1 }],
   'pampano-reg': [{ inventoryId: 'pampano', qty: 1 }],
   'pampano-med': [{ inventoryId: 'pampano', qty: 1 }],

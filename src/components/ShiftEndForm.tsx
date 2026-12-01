@@ -58,7 +58,7 @@ export default function ShiftEndForm({ date, inventory, preparedBy, endedAt, car
           <div className="flex gap-2">
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-[#2b1a0e] text-sm font-semibold"
             >
               <Printer className="w-4 h-4" /> Print / Save PDF
             </button>
@@ -74,7 +74,7 @@ export default function ShiftEndForm({ date, inventory, preparedBy, endedAt, car
         <div className="shift-form-print bg-white text-black rounded-lg shadow-xl p-4 sm:p-6">
           <div className="text-center">
             <h1 className="text-xl font-extrabold tracking-wide">ORLANDO&apos;S GRILL</h1>
-            <p className="text-[11px] text-slate-600">Diversion Road, Brgy. Socorro Catbalogan City</p>
+            <p className="text-[11px] text-[#6b5444]">Diversion Road, Brgy. Socorro Catbalogan City</p>
           </div>
           <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-xs mt-3 mb-3">
             <p>
@@ -100,10 +100,10 @@ export default function ShiftEndForm({ date, inventory, preparedBy, endedAt, car
               }`}
             >
               <thead>
-                <tr className="bg-slate-300">
-                  <th className="border border-slate-500 px-1.5 py-1 text-left uppercase w-[34%]">{section.title}</th>
+                <tr className="bg-[#4a3425] text-white">
+                  <th className="border border-[#6b5444] px-1.5 py-1 text-left uppercase w-[34%]">{section.title}</th>
                   {cols.map((c) => (
-                    <th key={c} className="border border-slate-500 px-1 py-1 text-center font-semibold">
+                    <th key={c} className="border border-[#6b5444] px-1 py-1 text-center font-semibold">
                       {c}
                     </th>
                   ))}
@@ -113,18 +113,18 @@ export default function ShiftEndForm({ date, inventory, preparedBy, endedAt, car
                 {section.rows.map((r) => (
                   <tr key={r.id}>
                     <td
-                      className={`border border-slate-400 py-[3px] pr-1 uppercase ${
-                        r.isSub ? 'pl-5 text-slate-600' : 'pl-1.5 font-medium'
+                      className={`border border-[#b9a78f] py-[3px] pr-1 uppercase ${
+                        r.isSub ? 'pl-5 text-[#6b5444]' : 'pl-1.5 font-medium'
                       }`}
                     >
                       {r.name}
                     </td>
-                    <td className="border border-slate-400 px-1 text-center">{fmt(r.beginning)}</td>
-                    <td className="border border-slate-400 px-1 text-center">{fmt(r.deliveries)}</td>
-                    <td className="border border-slate-400 px-1 text-center">{fmt(r.sales)}</td>
-                    <td className="border border-slate-400 px-1 text-center">{fmt(r.pullout)}</td>
-                    <td className="border border-slate-400 px-1 text-center font-bold">{fmt(r.ending)}</td>
-                    <td className="border border-slate-400 px-1 text-center">{fmt(r.actual)}</td>
+                    <td className="border border-[#b9a78f] px-1 text-center">{fmt(r.beginning)}</td>
+                    <td className="border border-[#b9a78f] px-1 text-center">{fmt(r.deliveries)}</td>
+                    <td className="border border-[#b9a78f] px-1 text-center">{fmt(r.sales)}</td>
+                    <td className="border border-[#b9a78f] px-1 text-center">{fmt(r.pullout)}</td>
+                    <td className="border border-[#b9a78f] px-1 text-center font-bold">{fmt(r.ending)}</td>
+                    <td className="border border-[#b9a78f] px-1 text-center">{fmt(r.actual)}</td>
                   </tr>
                 ))}
               </tbody>

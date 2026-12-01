@@ -1,12 +1,45 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+/* Orlando's Grill - bright "Sunrise Market" palette.
+   The old dark "slate" scale is remapped to warm cream / white / tan, so every page flips to the
+   bright look without touching each class: bg-slate-800 = white card, bg-slate-900 = cream field,
+   border-slate-700 = soft tan line, text-slate-300/400 = dark brown text. */
+@theme {
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'DM Sans', sans-serif;
+  --color-slate-50: #2b1a0e;
+  --color-slate-100: #2b1a0e;
+  --color-slate-200: #3b2818;
+  --color-slate-300: #4a3425;
+  --color-slate-400: #6b5444;
+  --color-slate-500: #8a7360;
+  --color-slate-600: #e5d2b8;
+  --color-slate-700: #f0dfc8;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #fff9f0;
+  --color-slate-950: #ffffff;
+  /* accent text that must stay readable on a light background */
+  --color-orange-200: #9a3412;
+  --color-orange-300: #c2410c;
+  --color-orange-400: #ea580c;
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #16a34a;
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #d97706;
+}
 
 :root {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color-scheme: dark;
-  color: #f1f5f9;
-  background-color: #0f172a;
+  color-scheme: light;
+  color: #2b1a0e;
+  background-color: #fff5e6;
 }
 
 body {
@@ -14,11 +47,19 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   -webkit-text-size-adjust: 100%;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  background: #fff5e6;
+  color: #2b1a0e;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Page titles use the condensed, bold lettering from the logo */
+h2 {
+  font-family: 'Barlow Condensed', 'DM Sans', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 /* Custom scrollbar */
@@ -27,14 +68,14 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #1e293b;
+  background: #f3e6d2;
 }
 ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #d9bf9f;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #c4a27c;
 }
 
 /* Smooth transitions */
@@ -53,4 +94,19 @@ button, input, select {
   button {
     touch-action: manipulation;
   }
+}
+
+/* Order panel looks like a paper receipt with a torn bottom edge */
+.ticket {
+  position: relative;
+  margin-bottom: 10px;
+}
+.ticket::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -10px;
+  height: 10px;
+  background: radial-gradient(circle at 9px -1px, #fff5e6 8px, transparent 9px) 0 0 / 18px 10px repeat-x, #ffffff;
 }

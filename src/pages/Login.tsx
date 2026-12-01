@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Flame, Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { LOGO_SRC } from '../lib/logo';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useAuth } from '../lib/authContext';
@@ -75,16 +76,18 @@ export default function Login() {
   };
 
   const input =
-    'w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50';
+    'w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50';
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
-            <Flame className="w-9 h-9 text-white" />
-          </div>
-          <h1 className="mt-4 text-2xl font-bold text-white">Orlando&apos;s Grill</h1>
+          <img
+            src={LOGO_SRC}
+            alt="Orlando's Grill"
+            className="w-28 h-28 rounded-full shadow-lg shadow-orange-500/20"
+          />
+          <h1 className="mt-4 text-2xl font-bold text-[#2b1a0e]">Orlando&apos;s Grill</h1>
           <p className="text-sm text-slate-400">Tracker &amp; POS · Staff login</p>
         </div>
 

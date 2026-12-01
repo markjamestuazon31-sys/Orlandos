@@ -1,4 +1,5 @@
-import { ref, push, update, runTransaction, increment } from 'firebase/database';
+import { eachDayOfInterval, format, parseISO } from 'date-fns';
+import { ref, push, update, runTransaction, increment, get } from 'firebase/database';
 import { db } from './firebase';
 import type { Order, OrderLine, OrderType, PaymentMethod, SaleEntry } from '../types';
 import type { PosProduct } from './posMenu';
@@ -189,4 +190,27 @@ export async function voidOrder(date: string, order: Order): Promise<void> {
   });
   addInventoryDeltas(updates, date, order.lines, -1);
   await update(ref(db), updates);
+}
+
+/**
+ * Every order from `from` to `to` (YYYY-MM-DD, inclusive), newest first.
+ * Reads one day at a time (max 93 days) so it stays light.
+ */
+export async function getOrdersInRange(from: string, to: string): Promise<Order[]> {
+  const start = parseISO(from);
+  const end = parseISO(to);
+  if (end < start) return [];
+  let days = eachDayOfInterval({ start, end });
+  if (days.length > 93) days = days.slice(days.length - 93);
+  const perDay = await Promise.all(
+    days.map(async (d) => {
+      const date = format(d, 'yyyy-MM-dd');
+      const snap = await get(ref(db, `daily/${date}/orders`));
+      if (!snap.exists()) return [] as Order[];
+      return Object.values(snap.val() as Record<string, Order>)
+        .filter(Boolean)
+        .map((o) => ({ ...o, date: o.date ?? date, lines: o.lines ? Object.values(o.lines) : [] }));
+    })
+  );
+  return perDay.flat().sort((a, b) => b.timestamp - a.timestamp);
 }

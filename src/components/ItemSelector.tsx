@@ -52,13 +52,13 @@ export default function ItemSelector({
             placeholder="Search menu items..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+            className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
           />
         </div>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="px-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+          className="px-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
         >
           <option value="All">All Categories</option>
           {CATEGORIES.map((c) => (
@@ -79,7 +79,7 @@ export default function ItemSelector({
             >
               <div className="flex justify-between items-start gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-white text-sm truncate">{item.name}</p>
+                  <p className="font-medium text-[#2b1a0e] text-sm truncate">{item.name}</p>
                   <p className="text-xs text-slate-500 mt-0.5">{item.category}</p>
                   {showPrice && (
                     <p className="text-orange-400 text-sm font-semibold mt-1">
@@ -95,16 +95,16 @@ export default function ItemSelector({
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => setQty(item.id, -1)}
-                    className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-white"
+                    className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[#2b1a0e]"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="w-8 text-center font-semibold text-white">
+                  <span className="w-8 text-center font-semibold text-[#2b1a0e]">
                     {qty}
                   </span>
                   <button
                     onClick={() => setQty(item.id, 1)}
-                    className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-white"
+                    className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-[#2b1a0e]"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

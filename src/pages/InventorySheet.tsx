@@ -158,14 +158,14 @@ export default function InventorySheet() {
   }, [inv]);
 
   // Paper-form look (same as the printed End Shift form)
-  const thCls = 'border border-slate-500 px-1 py-1.5 text-center text-xs font-semibold text-black';
-  const tdCls = 'border border-slate-400 p-0 text-center align-middle';
+  const thCls = 'border border-[#6b5444] px-1 py-1.5 text-center text-xs font-semibold text-white';
+  const tdCls = 'border border-[#b9a78f] p-0 text-center align-middle';
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-[#2b1a0e] flex items-center gap-2">
             <ClipboardList className="w-6 h-6 text-orange-400" />
             Inventory Sheet
           </h2>
@@ -179,18 +179,18 @@ export default function InventorySheet() {
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+            className="px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-[#2b1a0e] focus:outline-none focus:ring-2 focus:ring-orange-500/50"
           />
           <button
             onClick={() => setReloadKey((k) => k + 1)}
-            className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-white"
+            className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-[#2b1a0e]"
           >
             <RefreshCw className="w-4 h-4" />
             Refresh
           </button>
           <button
             onClick={handleCarryOver}
-            className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-white"
+            className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-700 hover:bg-slate-600 text-[#2b1a0e]"
           >
             <Download className="w-4 h-4" />
             Copy yesterday&apos;s count to Beginning
@@ -231,11 +231,11 @@ export default function InventorySheet() {
       <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
         <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
           <p className="text-xs text-slate-500">Items</p>
-          <p className="text-xl font-bold text-white">{summary.total}</p>
+          <p className="text-xl font-bold text-[#2b1a0e]">{summary.total}</p>
         </div>
         <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
           <p className="text-xs text-slate-500">Actual counted</p>
-          <p className="text-xl font-bold text-white">{summary.counted}</p>
+          <p className="text-xl font-bold text-[#2b1a0e]">{summary.counted}</p>
         </div>
         <div className="rounded-xl border border-slate-700/60 bg-slate-800/60 p-3">
           <p className="text-xs text-slate-500">With variance</p>
@@ -252,7 +252,7 @@ export default function InventorySheet() {
           placeholder="Search items..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
+          className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-[#2b1a0e] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50"
         />
       </div>
 
@@ -269,7 +269,7 @@ export default function InventorySheet() {
         <div className="bg-white text-black rounded-xl shadow-xl p-4 sm:p-6">
           <div className="text-center">
             <h1 className="text-xl font-extrabold tracking-wide">ORLANDO&apos;S GRILL</h1>
-            <p className="text-[11px] text-slate-600">Diversion Road, Brgy. Socorro Catbalogan City</p>
+            <p className="text-[11px] text-[#6b5444]">Diversion Road, Brgy. Socorro Catbalogan City</p>
           </div>
           <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-xs mt-3 mb-3">
             <p>
@@ -301,7 +301,7 @@ export default function InventorySheet() {
               return (
                 <table key={section.title} className="w-full min-w-[640px] border-collapse text-[12px]">
                   <thead>
-                    <tr className="bg-slate-300">
+                    <tr className="bg-[#4a3425]">
                       <th className={`${thCls} !text-left uppercase w-[34%] pl-1.5`}>{section.title}</th>
                       <th className={thCls}>Beginning</th>
                       <th className={thCls}>Deliveries</th>
@@ -333,8 +333,8 @@ export default function InventorySheet() {
                       return (
                         <tr key={item.id}>
                           <td
-                            className={`border border-slate-400 py-[3px] pr-1 uppercase ${
-                              isSub ? 'pl-5 text-slate-600' : 'pl-1.5 font-medium'
+                            className={`border border-[#b9a78f] py-[3px] pr-1 uppercase ${
+                              isSub ? 'pl-5 text-[#6b5444]' : 'pl-1.5 font-medium'
                             }`}
                           >
                             {item.name}
@@ -344,7 +344,7 @@ export default function InventorySheet() {
                           {cell('sales')}
                           {cell('pullout')}
                           <td
-                            className={`border border-slate-400 px-1 text-center font-bold ${low ? 'text-red-600' : ''}`}
+                            className={`border border-[#b9a78f] px-1 text-center font-bold ${low ? 'text-red-600' : ''}`}
                             title={low ? 'Low stock' : undefined}
                           >
                             {fmt(ending)}

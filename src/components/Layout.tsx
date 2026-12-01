@@ -7,7 +7,6 @@ import {
   ShoppingCart,
   Users,
   FileText,
-  Flame,
   ClipboardList,
   Receipt,
   LogOut,
@@ -16,17 +15,18 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../lib/authContext';
+import { LOGO_SRC } from '../lib/logo';
 
 const navItems = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard', adminOnly: true },
-  { to: '/pos', icon: Receipt, label: 'POS / Cashier', adminOnly: false },
-  { to: '/inventory', icon: ClipboardList, label: 'Inventory Sheet', adminOnly: false },
-  { to: '/inventory-history', icon: FolderOpen, label: 'Inventory Folders', adminOnly: true },
-  { to: '/opening', icon: Package, label: 'Opening Stock', adminOnly: true },
-  { to: '/production', icon: ChefHat, label: 'Production', adminOnly: true },
-  { to: '/sales', icon: ShoppingCart, label: 'Sales', adminOnly: true },
-  { to: '/staff', icon: Users, label: 'Staff', adminOnly: true },
-  { to: '/report', icon: FileText, label: 'End of Day', adminOnly: true },
+  { to: '/', icon: LayoutDashboard, label: 'Dashboard', short: 'Home', adminOnly: true },
+  { to: '/pos', icon: Receipt, label: 'POS / Cashier', short: 'POS', adminOnly: false },
+  { to: '/inventory', icon: ClipboardList, label: 'Inventory Sheet', short: 'Sheet', adminOnly: false },
+  { to: '/inventory-history', icon: FolderOpen, label: 'Inventory Folders', short: 'Folders', adminOnly: true },
+  { to: '/opening', icon: Package, label: 'Opening Stock', short: 'Stock', adminOnly: true },
+  { to: '/production', icon: ChefHat, label: 'Production', short: 'Kitchen', adminOnly: true },
+  { to: '/sales', icon: ShoppingCart, label: 'Sales', short: 'Sales', adminOnly: true },
+  { to: '/staff', icon: Users, label: 'Staff', short: 'Staff', adminOnly: true },
+  { to: '/report', icon: FileText, label: 'End of Day', short: 'End day', adminOnly: true },
 ];
 
 export default function Layout() {
@@ -42,99 +42,103 @@ export default function Layout() {
 
   return (
     <div className="min-h-dvh flex flex-col xl:flex-row">
-      {/* Top bar - phone and tablet (menu button) */}
-      <header className="xl:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 bg-slate-900/95 border-b border-slate-700/50 backdrop-blur-sm">
+      {/* Top bar - phone and tablet only (menu button) */}
+      <header className="xl:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-700">
         <button
           onClick={() => setOpen(true)}
           aria-label="Open menu"
-          className="w-11 h-11 -ml-1 flex items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-700"
+          className="w-11 h-11 -ml-1 flex items-center justify-center rounded-xl bg-orange-100 text-orange-700 hover:bg-orange-200"
         >
           <Menu className="w-6 h-6" />
         </button>
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center">
-          <Flame className="w-5 h-5 text-white" />
-        </div>
+        <img src={LOGO_SRC} alt="" className="w-10 h-10 rounded-full" />
         <div className="leading-tight">
-          <h1 className="font-bold text-white">Orlando&apos;s</h1>
-          <p className="text-[11px] text-slate-400">Grill Tracker</p>
+          <h1 className="font-display text-xl uppercase tracking-wide text-[#7c2d12]">Orlando&apos;s Grill</h1>
+          <p className="text-[11px] text-slate-500">Tracker &amp; POS</p>
         </div>
       </header>
 
       {/* Dark overlay behind the menu on phone / tablet */}
       {open && (
-        <div
-          className="xl:hidden fixed inset-0 z-40 bg-black/60"
-          onClick={() => setOpen(false)}
-        />
+        <div className="xl:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} />
       )}
 
-      {/* Sidebar: slides in on phone/tablet, always visible on big screens */}
+      {/* Left menu: slides in on phone/tablet, slim bar on the left of big screens */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex flex-col overflow-y-auto bg-slate-900 border-r border-slate-700/50 transition-transform duration-200 xl:static xl:z-auto xl:w-64 xl:max-w-none xl:translate-x-0 xl:sticky xl:top-0 xl:h-screen xl:bg-slate-900/90 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex flex-col overflow-y-auto bg-white border-r border-slate-700 transition-transform duration-200 xl:static xl:z-auto xl:w-24 xl:max-w-none xl:translate-x-0 xl:sticky xl:top-0 xl:h-screen ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="p-5 border-b border-slate-700/50 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
-              <Flame className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="font-bold text-lg text-white leading-tight">Orlando&apos;s</h1>
-              <p className="text-xs text-slate-400">Grill Tracker</p>
+        <div className="p-5 flex items-center justify-between xl:flex-col xl:px-0 xl:pt-5 xl:pb-3">
+          <div className="flex items-center gap-3 xl:flex-col xl:gap-0">
+            <img
+              src={LOGO_SRC}
+              alt="Orlando's Grill"
+              className="w-14 h-14 rounded-full shadow-md shadow-orange-500/30"
+            />
+            <div className="xl:hidden">
+              <h2 className="font-display text-2xl uppercase tracking-wide text-[#7c2d12] leading-none">
+                Orlando&apos;s Grill
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">Tracker &amp; POS</p>
             </div>
           </div>
           <button
             onClick={() => setOpen(false)}
             aria-label="Close menu"
-            className="xl:hidden w-10 h-10 flex items-center justify-center rounded-xl text-slate-300 hover:bg-slate-800"
+            className="xl:hidden w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:bg-orange-50"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <nav className="p-3 space-y-1">
+        <nav className="p-3 space-y-1 xl:flex xl:flex-col xl:items-center xl:space-y-0 xl:gap-1.5 xl:px-2">
           {visibleItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium transition-all ${
+                `flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-semibold transition-all xl:w-[76px] xl:flex-col xl:gap-1 xl:px-1 xl:py-2.5 xl:text-[11px] ${
                   isActive
-                    ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    ? 'bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-md shadow-orange-500/30'
+                    : 'text-slate-400 hover:bg-orange-50 hover:text-orange-700'
                 }`
               }
             >
-              <item.icon className="w-5 h-5" />
-              {item.label}
+              <item.icon className="w-5 h-5 xl:w-[22px] xl:h-[22px]" />
+              <span className="xl:hidden">{item.label}</span>
+              <span className="hidden xl:inline">{item.short}</span>
             </NavLink>
           ))}
         </nav>
 
-        <div className="mx-3 mt-2 p-3 rounded-xl bg-slate-800/60 border border-slate-700/50">
-          <p className="text-xs text-slate-300 truncate">{user?.email}</p>
-          <p className="text-[11px] font-semibold text-orange-400 mb-2">
+        <div className="mx-3 mt-3 p-3 rounded-2xl bg-orange-50 border border-slate-700 xl:mx-2 xl:p-2 xl:bg-transparent xl:border-0">
+          <p className="text-xs text-slate-400 truncate xl:hidden">{user?.email}</p>
+          <p className="text-[11px] font-semibold text-orange-600 mb-2 xl:mb-1 xl:text-center">
             {isAdmin ? 'Admin' : 'Staff'}
           </p>
           <button
             onClick={() => signOut()}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-700 hover:bg-red-500/30 hover:text-red-300 text-xs font-semibold text-white"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white border border-slate-700 hover:bg-red-100 hover:text-red-700 text-xs font-semibold text-slate-400 xl:flex-col xl:gap-1 xl:text-[11px] xl:border-0 xl:bg-transparent"
           >
             <LogOut className="w-4 h-4" />
             Log out
           </button>
         </div>
 
-        <div className="mt-auto p-4 text-xs text-slate-500 text-center">
+        <div className="mt-auto p-4 text-xs text-slate-500 text-center xl:hidden">
           Open 7:00 AM – 12:00 MN
         </div>
       </aside>
 
       {/* Main content */}
       <main className="flex-1 min-w-0 overflow-x-hidden">
-        <div className="p-3 sm:p-5 xl:p-8 max-w-6xl mx-auto">
+        <div
+          className="hidden xl:block h-[7px]"
+          style={{ background: 'repeating-linear-gradient(115deg,#8a4b1f 0 8px,#d9a066 8px 16px)' }}
+        />
+        <div className="p-3 sm:p-5 xl:px-7 xl:py-5 max-w-[1600px] mx-auto">
           <Outlet />
         </div>
       </main>
