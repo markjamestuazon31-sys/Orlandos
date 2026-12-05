@@ -72,6 +72,8 @@ export interface Order {
   tendered?: number;
   change?: number;
   voided?: boolean;
+  ownerCharge?: boolean; // taken by the owner: stock is deducted but it is NOT money in (total is 0)
+  ownerValue?: number; // what the order would have cost at menu price (for reference only)
 }
 
 export interface DailyRecord {

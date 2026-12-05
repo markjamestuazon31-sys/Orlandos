@@ -13,6 +13,7 @@ import {
   Save,
   Utensils,
   AlertTriangle,
+  UserCheck,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -289,6 +290,42 @@ export default function POS() {
     }
   };
 
+  // Owner takes the food: stock goes down, but it is NOT counted as sales / money.
+  const handleChargeToOwner = async () => {
+    setError('');
+    if (cart.length === 0) return;
+    if (!cashier.trim()) {
+      setError('Enter the cashier name first.');
+      return;
+    }
+    if (!confirm(`Charge this order to the OWNER?\nStock will be deducted but it will NOT count as sales (no money).`)) return;
+    setBusy(true);
+    try {
+      const order = await checkout({
+        date,
+        cashier: cashier.trim(),
+        orderType,
+        table: orderType === 'Dine-in' ? table.trim() : '',
+        lines: cart.map((l) => ({ product: l.product, quantity: l.qty, unitPrice: l.unitPrice })),
+        discountMode: 'none',
+        customDiscount: 0,
+        payment: 'Cash',
+        ownerCharge: true,
+      });
+      setReceipt(order);
+      if (activeTableId) await deleteOpenTable(activeTableId).catch(() => undefined);
+      resetOrder();
+    } catch (err) {
+      setError(
+        err instanceof OpeningNotVerifiedError
+          ? err.message
+          : 'Could not save the order. Check your connection and try again.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleVoid = async (order: Order) => {
     if (!confirm(`Void order #${order.number} (${peso(order.total)})? Stock will be returned.`)) return;
     try {
@@ -402,7 +439,7 @@ export default function POS() {
 
   // ---------- end-of-shift numbers ----------
   const daySummary = useMemo(() => {
-    const valid = orders.filter((o) => !o.voided);
+    const valid = orders.filter((o) => !o.voided && !o.ownerCharge); // owner orders are not sales
     const byMethod = { Cash: 0, GCash: 0, Card: 0 } as Record<PaymentMethod, number>;
     valid.forEach((o) => {
       byMethod[o.payment] += o.total;
@@ -959,6 +996,15 @@ export default function POS() {
                     {busy ? 'Saving...' : `Charge ${peso(total)}`}
                   </button>
                 </div>
+                <button
+                  onClick={handleChargeToOwner}
+                  disabled={busy}
+                  className="mx-auto flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-700 text-slate-500 hover:text-orange-700 hover:border-orange-400 hover:bg-orange-50 disabled:opacity-50 text-xs font-semibold"
+                  title="Deduct stock only. Not counted as sales."
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  Charge to Owner
+                </button>
               </>
             )}
           </div>
@@ -996,11 +1042,11 @@ export default function POS() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className={`font-semibold text-[#2b1a0e] ${o.voided ? 'line-through' : ''}`}>
-                      Order #{o.number} · {peso(o.total)}
+                      Order #{o.number} · {o.ownerCharge ? `OWNER (${peso(o.ownerValue ?? o.subtotal)} not counted)` : peso(o.total)}
                     </p>
                     <p className="text-xs text-slate-500">
                       {format(o.timestamp, 'h:mm a')} · {o.cashier} · {o.orderType}
-                      {o.table ? ` · Table ${o.table}` : ''} · {o.payment}
+                      {o.table ? ` · Table ${o.table}` : ''} · {o.ownerCharge ? 'Charged to owner' : o.payment}
                       {o.voided ? ' · VOIDED' : ''}
                     </p>
                   </div>
@@ -1048,6 +1094,7 @@ export default function POS() {
                   {receipt.table ? ` · Table ${receipt.table}` : ''}
                 </p>
                 {receipt.voided && <p className="font-bold">*** VOIDED ***</p>}
+                {receipt.ownerCharge && <p className="font-bold">*** CHARGED TO OWNER ***</p>}
               </div>
               <div className="border-t border-dashed border-black pt-2 space-y-1">
                 {receipt.lines.map((l, i) => (
@@ -1073,14 +1120,23 @@ export default function POS() {
                 {receipt.discountNote && (
                   <div className="text-[10px] text-right">{receipt.discountNote}</div>
                 )}
-                <div className="flex justify-between text-sm font-bold">
-                  <span>TOTAL</span>
-                  <span>{peso(receipt.total)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Paid by {receipt.payment}</span>
-                  <span>{receipt.tendered !== undefined ? peso(receipt.tendered) : ''}</span>
-                </div>
+                {receipt.ownerCharge ? (
+                  <div className="flex justify-between text-sm font-bold">
+                    <span>OWNER (no payment)</span>
+                    <span>{peso(0)}</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between text-sm font-bold">
+                      <span>TOTAL</span>
+                      <span>{peso(receipt.total)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Paid by {receipt.payment}</span>
+                      <span>{receipt.tendered !== undefined ? peso(receipt.tendered) : ''}</span>
+                    </div>
+                  </>
+                )}
                 {receipt.change !== undefined && (
                   <div className="flex justify-between font-bold">
                     <span>Change</span>
@@ -1088,7 +1144,7 @@ export default function POS() {
                   </div>
                 )}
               </div>
-              <p className="text-center pt-2">Thank you! Please come again.</p>
+              {!receipt.ownerCharge && <p className="text-center pt-2">Thank you! Please come again.</p>}
             </div>
             <div className="flex gap-2 p-4 border-t border-slate-200">
               <button

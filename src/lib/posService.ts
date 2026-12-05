@@ -25,6 +25,7 @@ export interface CheckoutInput {
   seniors?: number; // how many of them are Senior / PWD
   payment: PaymentMethod;
   tendered?: number;
+  ownerCharge?: boolean; // charge to owner: deduct stock, record NO sale / money
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -107,8 +108,11 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
 
   const lineTotals = lines.map((l) => round2(l.quantity * l.unitPrice));
   const subtotal = round2(lineTotals.reduce((a, b) => a + b, 0));
-  const discount = computeDiscount(subtotal, input.discountMode, input.customDiscount, input.guests, input.seniors);
-  const total = round2(subtotal - discount);
+  const isOwner = !!input.ownerCharge;
+  const discount = isOwner
+    ? 0
+    : computeDiscount(subtotal, input.discountMode, input.customDiscount, input.guests, input.seniors);
+  const total = isOwner ? 0 : round2(subtotal - discount);
 
   // Spread the discount across the lines so the sales reports add up to what was really paid.
   let remaining = discount;
@@ -132,7 +136,8 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
       timestamp: now,
       recordedBy: input.cashier,
     };
-    updates[`daily/${date}/sales/${saleKey}`] = sale;
+    // Owner orders never become a sale, so the money reports stay clean.
+    if (!isOwner) updates[`daily/${date}/sales/${saleKey}`] = sale;
     return {
       productId: l.product.id,
       name: l.product.name,
@@ -141,14 +146,14 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
       total: lineTotals[i],
       inventoryId: l.product.inventoryId,
       deductions: l.product.deductions,
-      saleId: saleKey,
+      saleId: isOwner ? undefined : saleKey,
     };
   });
 
   addInventoryDeltas(updates, date, orderLines, 1);
 
   const change =
-    input.payment === 'Cash' && input.tendered !== undefined
+    !isOwner && input.payment === 'Cash' && input.tendered !== undefined
       ? round2(input.tendered - total)
       : undefined;
 
@@ -164,13 +169,15 @@ export async function checkout(input: CheckoutInput): Promise<Order> {
     subtotal,
     discount,
     discountNote:
-      input.discountMode === 'senior' && discount > 0
+      !isOwner && input.discountMode === 'senior' && discount > 0
         ? `Senior/PWD: ${seniorCounts(input.guests, input.seniors).seniors} of ${seniorCounts(input.guests, input.seniors).guests} customers`
         : undefined,
     total,
     payment: input.payment,
-    tendered: input.payment === 'Cash' ? input.tendered : undefined,
+    tendered: !isOwner && input.payment === 'Cash' ? input.tendered : undefined,
     change,
+    ownerCharge: isOwner || undefined,
+    ownerValue: isOwner ? subtotal : undefined,
   };
 
   // Realtime Database rejects `undefined`, so drop those keys before saving.

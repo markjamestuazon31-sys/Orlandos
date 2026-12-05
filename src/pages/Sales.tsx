@@ -63,7 +63,7 @@ export default function Sales() {
     };
   }, [from, to, reload]);
 
-  const valid = useMemo(() => orders.filter((o) => !o.voided), [orders]);
+  const valid = useMemo(() => orders.filter((o) => !o.voided && !o.ownerCharge), [orders]); // owner orders are not sales
 
   const summary = useMemo(() => {
     const total = valid.reduce((n, o) => n + o.total, 0);
@@ -120,7 +120,7 @@ export default function Sales() {
         o.discount || 0,
         o.total,
         o.payment,
-        o.voided ? 'VOIDED' : 'Paid',
+        o.voided ? 'VOIDED' : o.ownerCharge ? 'Owner (not sale)' : 'Paid',
       ]),
     ];
     const csv = rows.map((r) => r.map(esc).join(',')).join('\n');
@@ -306,6 +306,11 @@ export default function Sales() {
                     {o.voided && (
                       <span className="ml-2 text-[10px] font-bold text-red-300 bg-red-500/20 px-1.5 py-0.5 rounded">
                         VOID
+                      </span>
+                    )}
+                    {o.ownerCharge && (
+                      <span className="ml-2 text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">
+                        OWNER
                       </span>
                     )}
                   </span>
