@@ -2,7 +2,7 @@ import { ref, set, get, update, increment } from 'firebase/database';
 import { format, parseISO, addDays, subDays } from 'date-fns';
 import { db } from './firebase';
 import type { InventoryLine, InventoryMap } from '../types';
-import { INVENTORY_ITEM_BY_ID } from './inventoryItems';
+import { INVENTORY_ITEM_BY_ID, INITIAL_STOCK } from './inventoryItems';
 import type { InventoryItem } from './inventoryItems';
 
 export type InventoryField = keyof InventoryLine;
@@ -68,6 +68,10 @@ export function carryOverBeginning(prev: InventoryMap): Record<string, number> {
     if (!item) return;
     const value = prev[id]?.actual ?? computeEnding(item, prev);
     if (value !== null && value !== undefined) out[id] = value;
+  });
+  // Rows with a starting stock that have no history yet begin with that stock.
+  Object.entries(INITIAL_STOCK).forEach(([id, qty]) => {
+    if (!(id in prev) && !(id in out)) out[id] = qty;
   });
   return out;
 }

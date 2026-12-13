@@ -97,6 +97,7 @@ export const MENU_ITEMS: MenuItem[] = [
   // SNACK & DESSERTS
   { id: 'french-fries', name: 'French Fries', category: 'Snacks', price: 90 },
   { id: 'cheese-stick', name: 'Cheese Stick', category: 'Snacks', price: 165 },
+  { id: 'dynamite', name: 'Dynamite', category: 'Snacks', price: 215 },
 
   // RICE
   { id: 'plain-rice-cup', name: 'Plain Rice (Cup)', category: 'Rice', price: 35 },

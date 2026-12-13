@@ -88,6 +88,7 @@ const INVENTORY_LINK: Record<string, string> = {
   // Snacks
   'french-fries': 'french-fries',
   'cheese-stick': 'cheese-stick',
+  dynamite: 'dynamite',
   // Drinks
   'water-350': 'n-s-mineral-water-350ml',
   'water-500': 'n-s-mineral-water-500ml',

@@ -94,6 +94,7 @@ export const INVENTORY_SECTIONS: InventorySection[] = [
     // ids stay 'cheese-stick' / 'french-fries' so the POS links and saved data keep working.
     { id: 'cheese-stick', name: 'Cheese Sticks' },
     { id: 'french-fries', name: 'French Fries' },
+    { id: 'dynamite', name: 'Dynamite' },
     'Beef Brisket',
     { name: 'Beef Nilaga', subs: ['Beef Nilaga with Rice'] },
     'Beef Steak',
@@ -158,6 +159,11 @@ export const INVENTORY_SECTIONS: InventorySection[] = [
   buildSection('Silog', ['Longsilog', 'Spamsilog', 'Tapsilog']),
   buildSection('Pancit', ['Bihon', 'Canton', 'Miki', 'Sotanghon', 'Bam-i', 'Lomi', 'Sotanghon Pack']),
 ];
+
+/** Starting stock for newly added rows. Used once, when a row has no history yet. */
+export const INITIAL_STOCK: Record<string, number> = {
+  dynamite: 5,
+};
 
 export const ALL_INVENTORY_ITEMS: InventoryItem[] = INVENTORY_SECTIONS.flatMap((s) => s.items);
 
