@@ -31,7 +31,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'crispy-tungol', name: 'Crispy Tungol', category: 'Pork', price: 275 },
   { id: 'pork-adobo', name: 'Pork Adobo', category: 'Pork', price: 375 },
   { id: 'pork-dinuguan', name: 'Pork Dinuguan', category: 'Pork', price: 370 },
-  { id: 'pata-nilaga', name: 'Pata Nilaga', category: 'Pork', price: 420 },
+  { id: 'pata-nilaga', name: 'Pata Nilaga', category: 'Pork', price: 475 },
   { id: 'kuiking', name: 'Kuiking', category: 'Pork', price: 310 },
 
   // BEEF
