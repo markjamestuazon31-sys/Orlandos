@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInAnonymously } from 'firebase/auth';
 import { getDatabase, ref, push, set, onValue, runTransaction, type Database } from 'firebase/database';
+import { format } from 'date-fns';
 import app, { db } from './firebase';
 import { saveOpenTable, tableKey } from './openTablesService';
 
@@ -54,6 +55,6 @@ export async function decide(o: OnlineOrder, status: 'approved' | 'declined', ca
     });
   }
   await sendMsg(db, o.uid, 'cashier', status === 'approved'
-    ? `Approved! See you ${o.date} at ${o.time}.`
+    ? `Approved! See you on ${format(new Date(`${o.date}T${o.time}`), "MMM d 'at' h:mm a")}.`
     : 'Sorry, we cannot accept this request. Please message us for another time.');
 }
