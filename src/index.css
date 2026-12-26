@@ -1,5 +1,5 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
 
 /* Orlando's Grill - bright "Sunrise Market" palette.
    The old dark "slate" scale is remapped to warm cream / white / tan, so every page flips to the

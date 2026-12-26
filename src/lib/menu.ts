@@ -18,10 +18,11 @@ export const MENU_ITEMS: MenuItem[] = [
   // PORK
   { id: 'pork-inasal', name: 'Pork Inasal', category: 'Pork', price: 43 },
   { id: 'crispy-pata-reg', name: 'Crispy Pata (Reg)', category: 'Pork', price: 1140 },
-  { id: 'crispy-pata-large', name: 'Crispy Pata (Large)', category: 'Pork', price: 1855 },
-  { id: 'crispy-pata-xl', name: 'Crispy Pata (XL)', category: 'Pork', price: 1355 }, // note: prices from photo may vary
-  { id: 'crispy-ulo-reg', name: 'Crispy Ulo (Reg)', category: 'Pork', price: 1370 },
-  { id: 'crispy-ulo-large', name: 'Crispy Ulo (Large)', category: 'Pork', price: 1870 },
+  { id: 'crispy-pata-large', name: 'Crispy Pata (Large)', category: 'Pork', price: 1140 },
+  { id: 'crispy-pata-xl', name: 'Crispy Pata (XL)', category: 'Pork', price: 1855 },
+  { id: 'crispy-ulo-reg', name: 'Crispy Ulo (Reg)', category: 'Pork', price: 1355 },
+  { id: 'crispy-ulo-large', name: 'Crispy Ulo (Large)', category: 'Pork', price: 1370 },
+  { id: 'crispy-ulo-xl', name: 'Crispy Ulo (XL)', category: 'Pork', price: 1870 },
   { id: 'lechon-kawali', name: 'Lechon Kawali', category: 'Pork', price: 340 },
   { id: 'sweet-and-sour', name: 'Sweet and Sour', category: 'Pork', price: 370 },
   { id: 'sizzling-pork-sisig', name: 'Sizzling Pork Sisig', category: 'Pork', price: 270 },
@@ -64,7 +65,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'grilled-malasugi-belly', name: 'Grilled Malasugi Belly', category: 'Seafood', price: 0, unit: 'per gram', gramRate: 1 },
   { id: 'lapu-lapu', name: 'Lapu-Lapu', category: 'Seafood', price: 0, unit: 'per gram' },
   { id: 'pampano-reg', name: 'Pampano (Regular)', category: 'Seafood', price: 395 },
-  { id: 'pampano-med', name: 'Pampano (Medium)', category: 'Seafood', price: 496 },
+  { id: 'pampano-med', name: 'Pampano (Medium)', category: 'Seafood', price: 495 },
   { id: 'pampano-large', name: 'Pampano (Large)', category: 'Seafood', price: 625 },
 
   // CHICKEN
@@ -119,6 +120,9 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: 'cucumber-pitcher', name: 'Cucumber Juice (Pitcher)', category: 'Drinks', price: 150 },
   { id: 'pineapple', name: 'Pineapple', category: 'Drinks', price: 50 },
   { id: 'red-iced-tea', name: 'Red Iced Tea', category: 'Drinks', price: 50 },
+  { id: 'blue-lemonade-pitcher', name: 'Blue Lemonade (Pitcher)', category: 'Drinks', price: 150 },
+  { id: 'pineapple-pitcher', name: 'Pineapple (Pitcher)', category: 'Drinks', price: 150 },
+  { id: 'red-iced-tea-pitcher', name: 'Red Iced Tea (Pitcher)', category: 'Drinks', price: 150 },
   { id: 'coke-1.5', name: 'Coke / Royal / Sprite 1.5L', category: 'Drinks', price: 117 },
   { id: 'coke-mismo', name: 'Coke / Royal / Sprite Mismo', category: 'Drinks', price: 38 },
 

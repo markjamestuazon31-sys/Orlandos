@@ -178,6 +178,7 @@ const STOCK_RULES: Record<string, Deduction[]> = {
     { inventoryId: 'crispy-pata', qty: 1 },
   ],
   'crispy-pata-xl': [{ inventoryId: 'crispy-pata', qty: 1 }],
+  'crispy-ulo-xl': [{ inventoryId: 'crispy-ulo', qty: 1 }],
   'crispy-ulo-reg': [
     { inventoryId: 'crispy-ulo-reg', qty: 1 },
     { inventoryId: 'crispy-ulo', qty: 1 },
@@ -300,6 +301,7 @@ const STOCK_ROW_OVERRIDE: Record<string, string | null> = {
   'crispy-pata-xl': 'crispy-pata',
   'crispy-ulo-reg': 'crispy-ulo',
   'crispy-ulo-large': 'crispy-ulo',
+  'crispy-ulo-xl': 'crispy-ulo',
   'beef-linaga-rice': 'beef-nilaga',
   'sinigang-pasayan': 'garlic-shrimp',
   'pata-nilaga': 'pork-nilaga',

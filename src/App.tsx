@@ -12,6 +12,8 @@ import Report from './pages/Report';
 import InventorySheet from './pages/InventorySheet';
 import InventoryHistory from './pages/InventoryHistory';
 import POS from './pages/POS';
+import CustomerOrder from './pages/CustomerOrder';
+import OnlineOrders from './pages/OnlineOrders';
 import { useAuth } from './lib/authContext';
 
 // "/" shows the Dashboard for the admin, and the POS for everyone else.
@@ -25,6 +27,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/order" element={<CustomerOrder />} />
           <Route path="/login" element={<Login />} />
 
           <Route element={<RequireAuth />}>
@@ -33,6 +36,7 @@ export default function App() {
 
               {/* admin + staff */}
               <Route path="pos" element={<POS />} />
+              <Route path="online" element={<OnlineOrders />} />
               <Route path="inventory" element={<InventorySheet />} />
 
               {/* admin only */}

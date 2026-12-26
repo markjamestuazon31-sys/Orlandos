@@ -13,13 +13,16 @@ import {
   FolderOpen,
   Menu,
   X,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../lib/authContext';
+import { useInbox, useAlertSound } from '../lib/useInbox';
 import { LOGO_SRC } from '../lib/logo';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', short: 'Home', adminOnly: true },
   { to: '/pos', icon: Receipt, label: 'POS / Cashier', short: 'POS', adminOnly: false },
+  { to: '/online', icon: Bell, label: 'Online Orders', short: 'Online', adminOnly: false },
   { to: '/inventory', icon: ClipboardList, label: 'Inventory Sheet', short: 'Sheet', adminOnly: false },
   { to: '/inventory-history', icon: FolderOpen, label: 'Inventory Folders', short: 'Folders', adminOnly: true },
   { to: '/opening', icon: Package, label: 'Opening Stock', short: 'Stock', adminOnly: true },
@@ -34,6 +37,8 @@ export default function Layout() {
   const visibleItems = navItems.filter((item) => isAdmin || !item.adminOnly);
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const { waiting } = useInbox();
+  useAlertSound(waiting);
 
   // Phone / tablet: close the menu after choosing a page.
   useEffect(() => {
@@ -56,6 +61,7 @@ export default function Layout() {
           <h1 className="font-display text-xl uppercase tracking-wide text-[#7c2d12]">Orlando&apos;s Grill</h1>
           <p className="text-[11px] text-slate-500">Tracker &amp; POS</p>
         </div>
+        {waiting > 0 && <NavLink to="/online" className="ml-auto px-3 py-1 rounded-full bg-red-600 text-white text-sm font-bold">{waiting} new</NavLink>}
       </header>
 
       {/* Dark overlay behind the menu on phone / tablet */}
@@ -109,6 +115,7 @@ export default function Layout() {
               <item.icon className="w-5 h-5 xl:w-[22px] xl:h-[22px]" />
               <span className="xl:hidden">{item.label}</span>
               <span className="hidden xl:inline">{item.short}</span>
+              {item.to === '/online' && waiting > 0 && <b className="px-2 rounded-full bg-red-600 text-white text-xs">{waiting}</b>}
             </NavLink>
           ))}
         </nav>
