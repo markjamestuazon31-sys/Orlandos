@@ -8,7 +8,7 @@ import { decide, type OnlineOrder } from '../lib/onlineOrders';
 // On your own computer the address is "localhost", which customers cannot open,
 // so the public website address is used instead. It works after you deploy.
 const local = ['localhost', '127.0.0.1'].includes(window.location.hostname) || /^(192\.168|10)\./.test(window.location.hostname);
-const LINK = `${local ? 'https://orlandos-grill-tracker.web.app' : window.location.origin}/order`;
+const LINK = `${local ? 'https://pos-orlandos.vercel.app' : window.location.origin}/order`;
 
 function CustomerLink() {
   const [copied, setCopied] = useState(false);

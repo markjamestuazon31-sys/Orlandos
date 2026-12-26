@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInAnonymously } from 'firebase/auth';
 import { getDatabase, ref, push, set, onValue, runTransaction, type Database } from 'firebase/database';
 import app, { db } from './firebase';
 import { saveOpenTable, tableKey } from './openTablesService';
@@ -15,7 +15,10 @@ export interface Msg { from: 'customer' | 'cashier'; text: string; at: number }
 // Separate app instance, so opening the menu link never logs a cashier out.
 const customerApp = initializeApp(app.options, 'customer');
 export const customerDb = getDatabase(customerApp);
-const customerAuth = getAuth(customerApp);
+// Fallbacks for in-app browsers (Facebook, Messenger) that limit storage.
+const customerAuth = initializeAuth(customerApp, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence],
+});
 
 /** Silent anonymous ID: the customer sees no login screen. */
 export async function customerId(): Promise<string> {
